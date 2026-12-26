@@ -23,9 +23,11 @@ const A_store = {
       s.pick = k; s.lamp = false; Sound.click();
       if (k === 'cap') ui.say('This is a <b>capacitor</b>. It saves energy on two metal plates. <b>Hold the yellow button</b> to charge it!'); else ui.say('Now you\'re using the battery.');
     }
+    const onHold = (x, y) => Math.abs(x - HOLD[0]) < 120 && Math.abs(y - HOLD[1]) < 36;
+    st.holds = (x, y) => onHold(x, y);
     st.onDown = (x, y) => {
       s.lastAct = st.t;
-      if (Math.abs(x - HOLD[0]) < 120 && Math.abs(y - HOLD[1]) < 36) { s.hold = true; Sound.tap(1); return; }
+      if (onHold(x, y)) { s.hold = true; Sound.tap(1); return; }
       if (s.ask && (onBat(x, y) || onCap(x, y))) {
         if (onCap(x, y)) { Sound.oops(); ui.say('Not quite. Hint: one made a quick flash. The other kept glowing!'); return; }
         s.ask = false; Sound.tap(7); earn('longer', BAT.x + 54, BAT.y + 60); ui.say('Yes! A battery holds lots of energy and lets it out slowly. A capacitor holds just a little, but it\'s super fast.'); return;
@@ -47,7 +49,7 @@ const A_store = {
       s.lamp = true; s.lampT = 0; Sound.tap(6);
     }
     function step(dt) {
-      s.sp += ((s.hold ? 13 : 0) - s.sp) * Math.min(1, dt * 4); if (s.sp < .1) s.sp = 0; s.a += s.sp * dt; if (s.hold) s.lastAct = st.t;
+      s.sp += ((s.hold ? 13 : 0) - s.sp) * Math.min(1, dt * 4); if (!s.hold && s.sp < .1) s.sp = 0; s.a += s.sp * dt; if (s.hold) s.lastAct = st.t;
       Sound.hum(s.sp > .5 ? .012 + .002 * s.sp : 0, 70 + 10 * s.sp);
       if (s.hold) { if (s.pick === 'bat') s.bat = Math.min(1, s.bat + .17 * dt); else s.cap = Math.min(1, s.cap + 1.3 * dt); }
       if (s.lamp) { s.bat = Math.max(0, s.bat - .09 * dt); s.lampT += dt; s.flow += 60 * dt; if (!s.hold) s.batSecs += dt; if (!s.bat) { s.lamp = false; Sound.plunk(); } }

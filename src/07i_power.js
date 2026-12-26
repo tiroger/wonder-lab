@@ -95,10 +95,11 @@ function dynamo(c, x, y, r, a, { loops = 4, mag = 1 } = {}) {
   if (mag > 0) barMagnet(c, x, y, a, k * [0, .7, .95][mag] * 1.02);
   c.fillStyle = PC.steel; c.beginPath(); c.arc(x, y, 7 * k + 2, 0, TAU); c.fill(); c.restore();
 }
-// a round yellow "hold me" button drawn on the stage; down: 0..1 how far it's pressed
+// a round yellow "hold me" button drawn on the stage; down: 0..1 how far it's pressed. While Pip talks it's pale and says so.
 function holdButton(c, x, y, text, down, over = false) {
+  const wait = !down && inputLocked(); if (wait) { text = "Listen to Pip…"; over = false; }
   const w = 236, h = 60, p = rrect(x - w / 2, y - h / 2 + down * 5, w, h, 30); c.save(); if (over && !down) glowOn(c);
-  c.fillStyle = PC.lemonDeep; c.fill(rrect(x - w / 2, y - h / 2 + 7, w, h, 30)); c.shadowBlur = 0; c.fillStyle = down ? '#FFD21F' : PC.lemon; c.fill(p); c.strokeStyle = C.ink; c.lineWidth = 4; c.stroke(p);
+  c.fillStyle = wait ? '#9DB3AE' : PC.lemonDeep; c.fill(rrect(x - w / 2, y - h / 2 + 7, w, h, 30)); c.shadowBlur = 0; c.fillStyle = wait ? '#E3ECE6' : down ? '#FFD21F' : PC.lemon; c.fill(p); c.strokeStyle = C.ink; c.lineWidth = 4; c.stroke(p);
   label(c, text, x, y + down * 5 + 1, { size: 23, stroke: null }); c.restore(); return rrect(x - w / 2, y - h / 2, w, h + 8, 30);
 }
 // a small pill to choose something on the stage (on: chosen)

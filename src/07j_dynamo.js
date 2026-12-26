@@ -43,9 +43,11 @@ const A_dynamo = {
     const news = line => ui.say(line, { queue: true });
     const pillAt = (x, y, cx, cy) => Math.abs(x - cx) < 52 && Math.abs(y - cy) < 33;
 
+    const onHold = (x, y) => Math.abs(x - HOLD[0]) < 120 && Math.abs(y - HOLD[1]) < 36;
+    st.holds = (x, y) => onHold(x, y) || dist(x, y, ...CR) < 100;
     st.onDown = (x, y) => {
       s.lastAct = st.t;
-      if (Math.abs(x - HOLD[0]) < 120 && Math.abs(y - HOLD[1]) < 36) { s.hold = s.used = true; Sound.tap(1); return; }
+      if (onHold(x, y)) { s.hold = s.used = true; Sound.tap(1); return; }
       if (dist(x, y, ...CR) < 100) { s.grab = crankAngle(x, y); s.used = true; s.acc = 0; Sound.click(); return; }
       for (const [v, , px] of LOOPS) if (pillAt(x, y, px, LY)) { if (s.loops !== v) { s.loops = v; Sound.tap(v); if (s.v < 1) ui.say('Now give it a spin!'); } return; }
       for (const [v, , px] of MAGS) if (pillAt(x, y, px, MY)) { if (s.mag !== v) { s.mag = v; Sound.tap(v + 5); if (s.v < 1) ui.say('Now give it a spin!'); } return; }
@@ -57,12 +59,12 @@ const A_dynamo = {
 
     function step(dt) {
       if (s.grab != null) { s.v = s.v * .8 + clamp(s.acc / Math.max(dt, .008), -DYN_TOP, DYN_TOP) * .2; s.a += s.acc; s.turn += Math.abs(s.acc); s.acc = 0; s.lastAct = st.t; }
-      else { if (s.hold) { s.v = Math.min(DYN_TOP, s.v + 11 * dt); s.lastAct = st.t; } else s.v *= Math.exp(-1.1 * dt); if (Math.abs(s.v) < .15) s.v = 0; s.a += s.v * dt; s.turn += Math.abs(s.v * dt); }
-      const sp = Math.abs(s.v) / DYN_TOP; s.b += (Math.min(1, power() * sp) - s.b) * Math.min(1, dt * 6); if (s.b < .004) s.b = 0;
+      else { if (s.hold) { s.v = Math.min(DYN_TOP, s.v + 11 * dt); s.lastAct = st.t; } else { s.v *= Math.exp(-1.1 * dt); if (Math.abs(s.v) < .15) s.v = 0; } s.a += s.v * dt; s.turn += Math.abs(s.v * dt); }
+      const sp = Math.abs(s.v) / DYN_TOP; s.b += (Math.min(1, power() * sp) - s.b) * Math.min(1, dt * 6); if (s.b < .004 && !(power() * sp)) s.b = 0; // only settle to 0 when stopping: on a 120 Hz screen each frame's push is tiny
       if (s.turn > PI) { s.turn -= PI; Sound.click(); }
       Sound.hum(sp > .04 && s.mag ? .012 + .035 * sp : 0, 70 + 150 * sp);
       // what the kid just found out
-      if (s.b > .12 && !s.lit) { s.lit = true; if (earn('spin', ...BULB)) ui.say('It glows! The spinning magnet pushes teeny bits in the wire, called <b>electrons</b>. Moving electrons are <b>electricity</b>!'); }
+      if (s.b > .12 && !s.lit) { s.lit = true; if (earn('spin', ...BULB)) news('It glows! The spinning magnet pushes teeny bits in the wire, called <b>electrons</b>. Moving electrons are <b>electricity</b>!'); }
       for (const p of DYN_PALS) if (s.b >= p.at && !s.seen[p.id]) {
         s.seen[p.id] = true; Sound.sparkle();
         if (p.id === 'hog') news('You found the hedgehog!'); if (p.id === 'cat') news('You found the cat! Meow!'); if (p.id === 'owl') news('You found the owl! Hoo, hoo!');
@@ -70,7 +72,7 @@ const A_dynamo = {
       if (sp > .8 && s.b > .2 && earn('fast', ...BULB)) news('Whee! Faster spinning makes more electricity, so the bulb gets brighter.');
       if (sp > .7 && s.loops === 6 && s.mag && earn('loops', DY[0] - 70, DY[1])) news('More loops, more light! The magnet pushes electrons in every loop of wire.');
       if (sp > .7 && s.mag === 2 && earn('magnet', ...DY)) news('This big magnet is stronger, so it pushes the electrons harder.');
-      if (sp > .3 && !s.mag && !s.told.none) { s.told.none = true; ui.say('It spins, but there\'s no magnet. No magnet, no electricity!'); }
+      if (sp > .3 && !s.mag && !s.told.none) { s.told.none = true; news('It spins, but there\'s no magnet. No magnet, no electricity!'); }
       if (s.lit && s.v === 0 && s.b === 0) { s.lit = false; if (s.mag && earn('still', ...DY)) news('The magnet stopped, so the light went out. A magnet sitting still can\'t push the electrons.'); }
       if (DYN_PALS.every(p => s.seen[p.id]) && earn('pals', ...BULB)) news('You found all three animals! Your dynamo is super strong.');
       if (s.seen.hog && !s.seen.owl && s.v === 0 && s.b === 0 && !s.told.more) { s.told.more = true; news('Someone is still hiding! Try <b>lots of loops</b> and a <b>big magnet</b>.'); }
