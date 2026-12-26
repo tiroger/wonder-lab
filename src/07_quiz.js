@@ -113,7 +113,7 @@ const ICONS = {
     c.strokeStyle = C.ink; c.lineWidth = 5; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(P); c.beginPath(); c.moveTo(35, 8); c.lineTo(65, 8); c.stroke();
   },
   // four little pots: one strong plant, one droopy, one pale, one bare
-  pots(c) { const P = [[18, 1, C.leaf, 0], [42, .55, '#B8A15A', 1], [66, 1.2, '#D9DE8A', 0], [90, .2, '#8A6B3E', 1]];
+  pots(c) { const P = [[14, 1, C.leaf, 0], [38, .55, '#B8A15A', 1], [62, 1.2, '#D9DE8A', 0], [86, .2, '#8A6B3E', 1]];
     for (const [x, h, col, droop] of P) { c.strokeStyle = col; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, 70); c.quadraticCurveTo(x, 70 - 26 * h, x + droop * 8, 70 - 34 * h + droop * 10); c.stroke();
       if (h > .3) drawLeaf(c, x + droop * 8, 70 - 34 * h + droop * 10, -120 + droop * 70, .12, col);
       c.fillStyle = '#C8653A'; c.strokeStyle = C.ink; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 10, 70); c.lineTo(x + 10, 70); c.lineTo(x + 7, 88); c.lineTo(x - 7, 88); c.closePath(); c.fill(); c.stroke(); } },

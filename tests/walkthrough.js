@@ -442,6 +442,30 @@ function scriptCoverage() {
   await tap(...yg.loops[2]); dynamo.glow.push(await topGlow()); await tap(...yg.mags[2]); dynamo.glow.push(await topGlow());
   await sleep(300); dynamo.stars = await stars('power.dynamo.'); report.dynamo = dynamo;
 
+  // with listen first on (the default), a hold button pressed while Pip talks waits, then starts by itself if it's still held
+  await page.evaluate(() => { Store.data.waitForPip = true; }); await setVoiceAuto(true); report.holds = {};
+  for (const id of ['power.dynamo', 'power.acdc', 'power.store']) {
+    await sleep(300); await closeToasts(); await page.evaluate(() => go('#/power/power.quiz')); await sleep(400); await page.evaluate(i => go('#/power/' + i), id);
+    await page.waitForFunction(() => Listen.on && Voice.speaking, null, { timeout: 10000 }).catch(() => {}); await sleep(300);
+    const hg = await geo(), cuts = await page.evaluate(() => window.__cutoffs.length), r = {}, moved = () => pst('Math.abs(s.v || s.w || s.sp) > 1');
+    await press(hg.hold); await sleep(200); await lift(); await press(hg.hold); await sleep(700); r.waits = !(await moved()) && (await page.evaluate(() => Listen.on));
+    await page.waitForFunction(() => !Listen.on, null, { timeout: 30000 }).catch(() => {}); await sleep(900); r.starts = await moved(); await lift(); r.stops = await pst('!s.hold');
+    r.cutoffs = (await page.evaluate(() => window.__cutoffs.length)) - cuts; report.holds[id] = r;
+  }
+  await page.evaluate(() => { Store.data.waitForPip = false; stopListening(); }); await setVoiceAuto(false);
+
+  // a 120 Hz screen gives twice as many, half as long frames: a held button must still get the wheel going from a stop
+  report.fast = {}; {
+    const fp = await browser.newPage({ viewport: { width: 1000, height: 1400 } });
+    await fp.addInitScript(n => { const raf = window.requestAnimationFrame.bind(window); let q = [], last = 0; const run = now => { const step = Math.min(50, last ? now - last : 16) / n; last = now; for (let i = n - 1; i >= 0; i--) { const r = q; q = []; for (const f of r) f(now - i * step); } raf(run); }; raf(run); window.requestAnimationFrame = f => q.push(f); }, 4);
+    await fp.goto(URL); await sleep(1000); await fp.mouse.click(5, 5); await fp.evaluate(() => { Store.data.waitForPip = false; });
+    for (const id of ['power.dynamo', 'power.acdc', 'power.store']) {
+      await fp.evaluate(i => go('#/power/' + i), id); await sleep(1000); await fp.evaluate(() => scrollTo(0, 0)); const r = await (await fp.$('#stage canvas')).boundingBox(), h = await fp.evaluate(() => App.inst.geo.hold);
+      await fp.mouse.move(r.x + h[0] / 800 * r.width, r.y + h[1] / 560 * r.height); await fp.mouse.down(); await sleep(1500); report.fast[id] = await fp.evaluate(() => { const s = App.inst.state(); return s.hold && (s.v || s.w || s.sp) > 1; }); await fp.mouse.up();
+    }
+    await fp.close();
+  }
+
   // ---------- Electricity & Magnets: AC and DC ----------
   await tab('power.acdc'); const ag = await geo(), acdc = {};
   await press(ag.hold); acdc.full = await until('s.lv >= 1', 30000); await lift(); await tap(...ag.box); await tap(...ag.pill);
@@ -898,6 +922,8 @@ function scriptCoverage() {
     'Weather & Water: every badge and the Meteorologist trophy': report.weatherBadges.length === 8 && report.weatherBadges.includes('weather.b.master'),
     'Build a Dynamo: 6 stars, in the Electricity & Magnets colors with Pip in his hard hat': report.dynamo.stars.length === 6 && report.dynamo.theme.crumb === 'Electricity & Magnets' && report.dynamo.theme.bold === '#0B6670' && report.dynamo.theme.costume === 'hardhat',
     'Build a Dynamo: no magnet or no spinning means no light; more loops, then a bigger magnet, glow brighter': report.dynamo.noMagnet && report.dynamo.crank && report.dynamo.stops && report.dynamo.owlHides && report.dynamo.glow[1] > report.dynamo.glow[0] + .1 && report.dynamo.glow[2] > report.dynamo.glow[1] + .1,
+    'Hold buttons start from a stop on fast (120 Hz and up) screens': Object.keys(report.fast).length === 3 && Object.values(report.fast).every(Boolean),
+    'Hold buttons listen first, then start by themselves if still held': Object.keys(report.holds).length === 3 && Object.values(report.holds).every(h => h.waits && h.starts && h.stops && h.cutoffs === 0),
     'AC and DC: 5 stars; the battery fills with the rectifier and not without it': report.acdc.stars.length === 5 && report.acdc.full && report.acdc.noCharge,
     'Save It for Later: 5 stars; the battery lasts, the capacitor is quick and empties in a flash': report.store.stars.length === 5 && report.store.full && report.store.lasts && report.store.quick && report.store.empties && report.store.hint,
     'Make a Magnet: 5 stars; clips drop when it is off, and more loops lift more': report.magnet.stars.length === 5 && report.magnet.needsWire && report.magnet.offFirst && report.magnet.dropped && report.magnet.few === 2 && report.magnet.many === 9,

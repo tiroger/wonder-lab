@@ -53,7 +53,7 @@ Object.assign(ICONS, {
     c.save(); c.translate(26, 30); sun(c, 0, 0, 13, t, { face: false }); c.restore(); puffCloud(c, 62, 40, .34);
     c.strokeStyle = C.water; c.lineWidth = 4; c.lineCap = 'round'; for (const x of [52, 64, 76]) { c.beginPath(); c.moveTo(x, 62); c.lineTo(x - 3, 72); c.stroke(); }
     c.fillStyle = C.water; c.strokeStyle = C.ink; c.lineWidth = 3; const lake = ellipse(46, 88, 34, 9); c.fill(lake); c.stroke(lake);
-    arrow(c, 18, 74, 20, 52, C.sun);
+    arrow(c, 24, 76, 25, 54, C.sun);
   },
   // a jar with a little plant and drops on the glass
   jar(c) {

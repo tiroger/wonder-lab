@@ -18,9 +18,11 @@ const A_acdc = {
     function reset() { s = { th: 0, w: 0, q: 0, lv: .1, hold: false, rec: true, turnIn: 0, turnOut: 0, lastAct: Loop.t, told: {}, earnedHere: false }; }
     const inBox = (x, y) => x > BOX.x && x < BOX.x + BOX.w && y > BOX.y && y < BOX.y + BOX.h;
 
+    const onHold = (x, y) => Math.abs(x - HOLD[0]) < 120 && Math.abs(y - HOLD[1]) < 36;
+    st.holds = (x, y) => onHold(x, y);
     st.onDown = (x, y) => {
       s.lastAct = st.t;
-      if (Math.abs(x - HOLD[0]) < 120 && Math.abs(y - HOLD[1]) < 36) { s.hold = true; Sound.tap(1); return; }
+      if (onHold(x, y)) { s.hold = true; Sound.tap(1); return; }
       if (Math.abs(x - PILL[0]) < 100 && Math.abs(y - PILL[1]) < 32) {
         s.rec = !s.rec; Sound.click(); Sound.plunk(); s.turnIn = s.turnOut = 0;
         if (!s.rec) { s.lv = .1; ui.say('The rectifier is out, and here\'s an empty battery. Spin the magnet! Does the battery fill up?'); }
@@ -38,7 +40,7 @@ const A_acdc = {
     st.onUp = () => { s.hold = false; };
 
     function step(dt) {
-      s.w += ((s.hold ? 2.4 : 0) - s.w) * Math.min(1, dt * 6); if (s.w < .02) s.w = 0; if (s.hold) s.lastAct = st.t;
+      s.w += ((s.hold ? 2.4 : 0) - s.w) * Math.min(1, dt * 6); if (!s.hold && s.w < .02) s.w = 0; if (s.hold) s.lastAct = st.t;
       const d = s.w * dt, sn = Math.sin(s.th); s.th += d; s.q += Math.abs(sn) * d; if (s.rec) s.turnIn += d; else s.turnOut += d;
       if (s.rec) s.lv = Math.min(1, s.lv + Math.abs(sn) * d * .07);
       Sound.hum(s.w > .1 ? .02 + .02 * Math.abs(sn) : 0, 84 + 26 * Math.abs(sn));

@@ -69,7 +69,7 @@ button,select,input{font:inherit;color:inherit}
 @keyframes pop{0%{transform:scale(.97)}60%{transform:scale(1.015)}100%{transform:scale(1)}}
 
 .stage{position:relative;border:4px solid var(--ink);border-radius:26px;overflow:hidden;background:var(--stage-bg,#BFE6F4);box-shadow:0 6px 0 var(--ink)}
-.stage canvas{display:block;width:100%;aspect-ratio:800/560;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.stage canvas{display:block;width:100%;aspect-ratio:800/560;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .stage.quiz{background:var(--card)}
 
 .below{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
@@ -659,15 +659,19 @@ class Stage {
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.canvas); this.resize();
     const L = e => { const r = this.canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
     this.ev = {
-      pointerdown: e => { Sound.ensure(); if (typeof inputLocked === 'function' && inputLocked()) { e.preventDefault(); nudge(e.clientX, e.clientY); return; } const [x, y] = L(e); Object.assign(this.p, { x, y, down: true, inside: true }); try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {} if (this.onDown) this.onDown(x, y); e.preventDefault(); },
-      pointermove: e => { const [x, y] = L(e); Object.assign(this.p, { x, y, inside: true }); if (this.onMove) this.onMove(x, y); },
-      pointerup: e => { const [x, y] = L(e); this.p.down = false; if (this.onUp) this.onUp(x, y); if (e.pointerType !== 'mouse') this.p.inside = false; },
-      pointercancel: () => { this.p.down = false; if (this.onUp) this.onUp(this.p.x, this.p.y); },
+      // `holds(x, y)`: controls that are held or turned (a crank, a "Hold to spin!" button). Pressed while Pip talks, they wait
+      // like any tap, but a finger still down when he finishes starts them, so an early press isn't lost.
+      pointerdown: e => { Sound.ensure(); const [x, y] = L(e); if (typeof inputLocked === 'function' && inputLocked()) { e.preventDefault(); nudge(e.clientX, e.clientY); if (this.holds && this.holds(x, y)) { this.early = true; Object.assign(this.p, { x, y, down: true, inside: true }); try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {} } return; } Object.assign(this.p, { x, y, down: true, inside: true }); try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {} if (this.onDown) this.onDown(x, y); e.preventDefault(); },
+      pointermove: e => { const [x, y] = L(e); Object.assign(this.p, { x, y, inside: true }); if (this.onMove && !this.early) this.onMove(x, y); },
+      pointerup: e => { const [x, y] = L(e); this.p.down = false; if (this.early) this.early = false; else if (this.onUp) this.onUp(x, y); if (e.pointerType !== 'mouse') this.p.inside = false; },
+      contextmenu: e => e.preventDefault(),   // a long press is a hold, not a menu
+      pointercancel: () => { this.p.down = false; if (this.early) this.early = false; else if (this.onUp) this.onUp(this.p.x, this.p.y); },
       pointerleave: () => { if (!this.p.down) { this.p.inside = false; this.p.x = -999; this.p.y = -999; } }
     };
     for (const k in this.ev) this.canvas.addEventListener(k, this.ev[k]);
     this.off = Loop.add((t, dt) => {
-      this.t = t; const c = this.ctx; c.setTransform(this.scale, 0, 0, this.scale, 0, 0); c.clearRect(0, 0, W, H);
+      this.t = t; if (this.early && !inputLocked()) { this.early = false; if (this.onDown && this.holds(this.p.x, this.p.y)) this.onDown(this.p.x, this.p.y); }
+      const c = this.ctx; c.setTransform(this.scale, 0, 0, this.scale, 0, 0); c.clearRect(0, 0, W, H);
       this.cursor = 'default'; if (this.draw) this.draw(c, t, dt);
       if (this.canvas.style.cursor !== this.cursor) this.canvas.style.cursor = this.cursor;
     });
@@ -2706,7 +2710,7 @@ const ICONS = {
     c.strokeStyle = C.ink; c.lineWidth = 5; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(P); c.beginPath(); c.moveTo(35, 8); c.lineTo(65, 8); c.stroke();
   },
   // four little pots: one strong plant, one droopy, one pale, one bare
-  pots(c) { const P = [[18, 1, C.leaf, 0], [42, .55, '#B8A15A', 1], [66, 1.2, '#D9DE8A', 0], [90, .2, '#8A6B3E', 1]];
+  pots(c) { const P = [[14, 1, C.leaf, 0], [38, .55, '#B8A15A', 1], [62, 1.2, '#D9DE8A', 0], [86, .2, '#8A6B3E', 1]];
     for (const [x, h, col, droop] of P) { c.strokeStyle = col; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, 70); c.quadraticCurveTo(x, 70 - 26 * h, x + droop * 8, 70 - 34 * h + droop * 10); c.stroke();
       if (h > .3) drawLeaf(c, x + droop * 8, 70 - 34 * h + droop * 10, -120 + droop * 70, .12, col);
       c.fillStyle = '#C8653A'; c.strokeStyle = C.ink; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 10, 70); c.lineTo(x + 10, 70); c.lineTo(x + 7, 88); c.lineTo(x - 7, 88); c.closePath(); c.fill(); c.stroke(); } },
@@ -3475,7 +3479,7 @@ Object.assign(ICONS, {
     c.save(); c.translate(26, 30); sun(c, 0, 0, 13, t, { face: false }); c.restore(); puffCloud(c, 62, 40, .34);
     c.strokeStyle = C.water; c.lineWidth = 4; c.lineCap = 'round'; for (const x of [52, 64, 76]) { c.beginPath(); c.moveTo(x, 62); c.lineTo(x - 3, 72); c.stroke(); }
     c.fillStyle = C.water; c.strokeStyle = C.ink; c.lineWidth = 3; const lake = ellipse(46, 88, 34, 9); c.fill(lake); c.stroke(lake);
-    arrow(c, 18, 74, 20, 52, C.sun);
+    arrow(c, 24, 76, 25, 54, C.sun);
   },
   // a jar with a little plant and drops on the glass
   jar(c) {
@@ -3872,10 +3876,11 @@ function dynamo(c, x, y, r, a, { loops = 4, mag = 1 } = {}) {
   if (mag > 0) barMagnet(c, x, y, a, k * [0, .7, .95][mag] * 1.02);
   c.fillStyle = PC.steel; c.beginPath(); c.arc(x, y, 7 * k + 2, 0, TAU); c.fill(); c.restore();
 }
-// a round yellow "hold me" button drawn on the stage; down: 0..1 how far it's pressed
+// a round yellow "hold me" button drawn on the stage; down: 0..1 how far it's pressed. While Pip talks it's pale and says so.
 function holdButton(c, x, y, text, down, over = false) {
+  const wait = !down && inputLocked(); if (wait) { text = "Listen to Pip…"; over = false; }
   const w = 236, h = 60, p = rrect(x - w / 2, y - h / 2 + down * 5, w, h, 30); c.save(); if (over && !down) glowOn(c);
-  c.fillStyle = PC.lemonDeep; c.fill(rrect(x - w / 2, y - h / 2 + 7, w, h, 30)); c.shadowBlur = 0; c.fillStyle = down ? '#FFD21F' : PC.lemon; c.fill(p); c.strokeStyle = C.ink; c.lineWidth = 4; c.stroke(p);
+  c.fillStyle = wait ? '#9DB3AE' : PC.lemonDeep; c.fill(rrect(x - w / 2, y - h / 2 + 7, w, h, 30)); c.shadowBlur = 0; c.fillStyle = wait ? '#E3ECE6' : down ? '#FFD21F' : PC.lemon; c.fill(p); c.strokeStyle = C.ink; c.lineWidth = 4; c.stroke(p);
   label(c, text, x, y + down * 5 + 1, { size: 23, stroke: null }); c.restore(); return rrect(x - w / 2, y - h / 2, w, h + 8, 30);
 }
 // a small pill to choose something on the stage (on: chosen)
@@ -3954,9 +3959,11 @@ const A_dynamo = {
     const news = line => ui.say(line, { queue: true });
     const pillAt = (x, y, cx, cy) => Math.abs(x - cx) < 52 && Math.abs(y - cy) < 33;
 
+    const onHold = (x, y) => Math.abs(x - HOLD[0]) < 120 && Math.abs(y - HOLD[1]) < 36;
+    st.holds = (x, y) => onHold(x, y) || dist(x, y, ...CR) < 100;
     st.onDown = (x, y) => {
       s.lastAct = st.t;
-      if (Math.abs(x - HOLD[0]) < 120 && Math.abs(y - HOLD[1]) < 36) { s.hold = s.used = true; Sound.tap(1); return; }
+      if (onHold(x, y)) { s.hold = s.used = true; Sound.tap(1); return; }
       if (dist(x, y, ...CR) < 100) { s.grab = crankAngle(x, y); s.used = true; s.acc = 0; Sound.click(); return; }
       for (const [v, , px] of LOOPS) if (pillAt(x, y, px, LY)) { if (s.loops !== v) { s.loops = v; Sound.tap(v); if (s.v < 1) ui.say('Now give it a spin!'); } return; }
       for (const [v, , px] of MAGS) if (pillAt(x, y, px, MY)) { if (s.mag !== v) { s.mag = v; Sound.tap(v + 5); if (s.v < 1) ui.say('Now give it a spin!'); } return; }
@@ -3968,12 +3975,12 @@ const A_dynamo = {
 
     function step(dt) {
       if (s.grab != null) { s.v = s.v * .8 + clamp(s.acc / Math.max(dt, .008), -DYN_TOP, DYN_TOP) * .2; s.a += s.acc; s.turn += Math.abs(s.acc); s.acc = 0; s.lastAct = st.t; }
-      else { if (s.hold) { s.v = Math.min(DYN_TOP, s.v + 11 * dt); s.lastAct = st.t; } else s.v *= Math.exp(-1.1 * dt); if (Math.abs(s.v) < .15) s.v = 0; s.a += s.v * dt; s.turn += Math.abs(s.v * dt); }
-      const sp = Math.abs(s.v) / DYN_TOP; s.b += (Math.min(1, power() * sp) - s.b) * Math.min(1, dt * 6); if (s.b < .004) s.b = 0;
+      else { if (s.hold) { s.v = Math.min(DYN_TOP, s.v + 11 * dt); s.lastAct = st.t; } else { s.v *= Math.exp(-1.1 * dt); if (Math.abs(s.v) < .15) s.v = 0; } s.a += s.v * dt; s.turn += Math.abs(s.v * dt); }
+      const sp = Math.abs(s.v) / DYN_TOP; s.b += (Math.min(1, power() * sp) - s.b) * Math.min(1, dt * 6); if (s.b < .004 && !(power() * sp)) s.b = 0; // only settle to 0 when stopping: on a 120 Hz screen each frame's push is tiny
       if (s.turn > PI) { s.turn -= PI; Sound.click(); }
       Sound.hum(sp > .04 && s.mag ? .012 + .035 * sp : 0, 70 + 150 * sp);
       // what the kid just found out
-      if (s.b > .12 && !s.lit) { s.lit = true; if (earn('spin', ...BULB)) ui.say('It glows! The spinning magnet pushes teeny bits in the wire, called <b>electrons</b>. Moving electrons are <b>electricity</b>!'); }
+      if (s.b > .12 && !s.lit) { s.lit = true; if (earn('spin', ...BULB)) news('It glows! The spinning magnet pushes teeny bits in the wire, called <b>electrons</b>. Moving electrons are <b>electricity</b>!'); }
       for (const p of DYN_PALS) if (s.b >= p.at && !s.seen[p.id]) {
         s.seen[p.id] = true; Sound.sparkle();
         if (p.id === 'hog') news('You found the hedgehog!'); if (p.id === 'cat') news('You found the cat! Meow!'); if (p.id === 'owl') news('You found the owl! Hoo, hoo!');
@@ -3981,7 +3988,7 @@ const A_dynamo = {
       if (sp > .8 && s.b > .2 && earn('fast', ...BULB)) news('Whee! Faster spinning makes more electricity, so the bulb gets brighter.');
       if (sp > .7 && s.loops === 6 && s.mag && earn('loops', DY[0] - 70, DY[1])) news('More loops, more light! The magnet pushes electrons in every loop of wire.');
       if (sp > .7 && s.mag === 2 && earn('magnet', ...DY)) news('This big magnet is stronger, so it pushes the electrons harder.');
-      if (sp > .3 && !s.mag && !s.told.none) { s.told.none = true; ui.say('It spins, but there\'s no magnet. No magnet, no electricity!'); }
+      if (sp > .3 && !s.mag && !s.told.none) { s.told.none = true; news('It spins, but there\'s no magnet. No magnet, no electricity!'); }
       if (s.lit && s.v === 0 && s.b === 0) { s.lit = false; if (s.mag && earn('still', ...DY)) news('The magnet stopped, so the light went out. A magnet sitting still can\'t push the electrons.'); }
       if (DYN_PALS.every(p => s.seen[p.id]) && earn('pals', ...BULB)) news('You found all three animals! Your dynamo is super strong.');
       if (s.seen.hog && !s.seen.owl && s.v === 0 && s.b === 0 && !s.told.more) { s.told.more = true; news('Someone is still hiding! Try <b>lots of loops</b> and a <b>big magnet</b>.'); }
@@ -4037,9 +4044,11 @@ const A_acdc = {
     function reset() { s = { th: 0, w: 0, q: 0, lv: .1, hold: false, rec: true, turnIn: 0, turnOut: 0, lastAct: Loop.t, told: {}, earnedHere: false }; }
     const inBox = (x, y) => x > BOX.x && x < BOX.x + BOX.w && y > BOX.y && y < BOX.y + BOX.h;
 
+    const onHold = (x, y) => Math.abs(x - HOLD[0]) < 120 && Math.abs(y - HOLD[1]) < 36;
+    st.holds = (x, y) => onHold(x, y);
     st.onDown = (x, y) => {
       s.lastAct = st.t;
-      if (Math.abs(x - HOLD[0]) < 120 && Math.abs(y - HOLD[1]) < 36) { s.hold = true; Sound.tap(1); return; }
+      if (onHold(x, y)) { s.hold = true; Sound.tap(1); return; }
       if (Math.abs(x - PILL[0]) < 100 && Math.abs(y - PILL[1]) < 32) {
         s.rec = !s.rec; Sound.click(); Sound.plunk(); s.turnIn = s.turnOut = 0;
         if (!s.rec) { s.lv = .1; ui.say('The rectifier is out, and here\'s an empty battery. Spin the magnet! Does the battery fill up?'); }
@@ -4057,7 +4066,7 @@ const A_acdc = {
     st.onUp = () => { s.hold = false; };
 
     function step(dt) {
-      s.w += ((s.hold ? 2.4 : 0) - s.w) * Math.min(1, dt * 6); if (s.w < .02) s.w = 0; if (s.hold) s.lastAct = st.t;
+      s.w += ((s.hold ? 2.4 : 0) - s.w) * Math.min(1, dt * 6); if (!s.hold && s.w < .02) s.w = 0; if (s.hold) s.lastAct = st.t;
       const d = s.w * dt, sn = Math.sin(s.th); s.th += d; s.q += Math.abs(sn) * d; if (s.rec) s.turnIn += d; else s.turnOut += d;
       if (s.rec) s.lv = Math.min(1, s.lv + Math.abs(sn) * d * .07);
       Sound.hum(s.w > .1 ? .02 + .02 * Math.abs(sn) : 0, 84 + 26 * Math.abs(sn));
@@ -4132,9 +4141,11 @@ const A_store = {
       s.pick = k; s.lamp = false; Sound.click();
       if (k === 'cap') ui.say('This is a <b>capacitor</b>. It saves energy on two metal plates. <b>Hold the yellow button</b> to charge it!'); else ui.say('Now you\'re using the battery.');
     }
+    const onHold = (x, y) => Math.abs(x - HOLD[0]) < 120 && Math.abs(y - HOLD[1]) < 36;
+    st.holds = (x, y) => onHold(x, y);
     st.onDown = (x, y) => {
       s.lastAct = st.t;
-      if (Math.abs(x - HOLD[0]) < 120 && Math.abs(y - HOLD[1]) < 36) { s.hold = true; Sound.tap(1); return; }
+      if (onHold(x, y)) { s.hold = true; Sound.tap(1); return; }
       if (s.ask && (onBat(x, y) || onCap(x, y))) {
         if (onCap(x, y)) { Sound.oops(); ui.say('Not quite. Hint: one made a quick flash. The other kept glowing!'); return; }
         s.ask = false; Sound.tap(7); earn('longer', BAT.x + 54, BAT.y + 60); ui.say('Yes! A battery holds lots of energy and lets it out slowly. A capacitor holds just a little, but it\'s super fast.'); return;
@@ -4156,7 +4167,7 @@ const A_store = {
       s.lamp = true; s.lampT = 0; Sound.tap(6);
     }
     function step(dt) {
-      s.sp += ((s.hold ? 13 : 0) - s.sp) * Math.min(1, dt * 4); if (s.sp < .1) s.sp = 0; s.a += s.sp * dt; if (s.hold) s.lastAct = st.t;
+      s.sp += ((s.hold ? 13 : 0) - s.sp) * Math.min(1, dt * 4); if (!s.hold && s.sp < .1) s.sp = 0; s.a += s.sp * dt; if (s.hold) s.lastAct = st.t;
       Sound.hum(s.sp > .5 ? .012 + .002 * s.sp : 0, 70 + 10 * s.sp);
       if (s.hold) { if (s.pick === 'bat') s.bat = Math.min(1, s.bat + .17 * dt); else s.cap = Math.min(1, s.cap + 1.3 * dt); }
       if (s.lamp) { s.bat = Math.max(0, s.bat - .09 * dt); s.lampT += dt; s.flow += 60 * dt; if (!s.hold) s.batSecs += dt; if (!s.bat) { s.lamp = false; Sound.plunk(); } }
@@ -4502,9 +4513,9 @@ Object.assign(ICONS, {
     c.lineCap = 'butt'; c.strokeStyle = C.ink; c.lineWidth = 27; const u = new Path2D('M27 68 V42 A23 23 0 0 1 73 42 V68'); c.stroke(u); c.strokeStyle = PC.coral; c.lineWidth = 19; c.stroke(u); c.fillStyle = PC.pole; c.strokeStyle = C.ink; c.lineWidth = 4; for (const x of [15.5, 61.5]) { c.fillRect(x, 60, 23, 16); c.strokeRect(x, 60, 23, 16); }
     c.lineWidth = 3; c.lineCap = 'round'; c.strokeStyle = PC.lemonDeep; for (const x of [27, 73]) { c.beginPath(); c.moveTo(x - 7, 84); c.lineTo(x - 7, 92); c.moveTo(x + 7, 84); c.lineTo(x + 7, 92); c.stroke(); }
   },
-  circuit(c) { wire(c, [[50, 82], [18, 82], [18, 50], [34, 50]], 5); wire(c, [[66, 50], [84, 50], [84, 82], [64, 82]], 5); lightBulb(c, 50, 30, .62, 1, { halo: 60 }); c.strokeStyle = C.ink; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(48, 82); c.lineTo(63, 72); c.stroke(); },
+  circuit(c) { wire(c, [[50, 82], [18, 82], [18, 50], [34, 50]], 5); wire(c, [[66, 50], [84, 50], [84, 82], [64, 82]], 5); lightBulb(c, 50, 34, .6, 1, { halo: 54 }); c.strokeStyle = C.ink; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(48, 82); c.lineTo(63, 72); c.stroke(); },
   spin(c, t = 0) { c.strokeStyle = C.ink; c.lineWidth = 3; const tw = new Path2D('M44 94 L47 46 H53 L56 94 Z'); c.fillStyle = '#FFFDF5'; c.fill(tw); c.stroke(tw); c.save(); c.translate(50, 44); c.rotate(RM ? .4 : t * 1.5); for (let i = 0; i < 3; i++) { c.save(); c.rotate(i * TAU / 3); const b = new Path2D('M-5 0 Q-11 -20 0 -40 Q9 -20 5 0 Z'); c.fillStyle = PC.lemon; c.fill(b); c.stroke(b); c.restore(); } c.fillStyle = PC.coral; c.beginPath(); c.arc(0, 0, 6, 0, TAU); c.fill(); c.stroke(); c.restore(); },
-  pquiz(c) { lightBulb(c, 50, 42, 1.02, 1, { halo: 50 }); label(c, "?", 50, 42, { size: 34, weight: 700 }); },
+  pquiz(c) { lightBulb(c, 50, 47, .84, 1, { halo: 54 }); label(c, "?", 50, 40, { size: 30, weight: 700 }); },
   ptrophy(c) { // a gold trophy with a lightning bolt on it
     c.fillStyle = C.sun; c.strokeStyle = C.ink; c.lineWidth = 4; c.beginPath(); c.moveTo(26, 16); c.lineTo(74, 16); c.quadraticCurveTo(74, 62, 50, 64); c.quadraticCurveTo(26, 62, 26, 16); c.fill(); c.stroke();
     c.beginPath(); c.arc(22, 32, 11, PI * .5, PI * 1.5); c.moveTo(78, 21); c.arc(78, 32, 11, -PI * .5, PI * .5); c.stroke(); c.fillRect(44, 64, 12, 14); c.strokeRect(44, 64, 12, 14); c.fillStyle = PC.teal; c.fillRect(32, 78, 36, 12); c.strokeRect(32, 78, 36, 12); sparkBolt(c, 50, 38, .5, PC.coral);

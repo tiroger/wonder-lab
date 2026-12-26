@@ -172,15 +172,19 @@ class Stage {
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.canvas); this.resize();
     const L = e => { const r = this.canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
     this.ev = {
-      pointerdown: e => { Sound.ensure(); if (typeof inputLocked === 'function' && inputLocked()) { e.preventDefault(); nudge(e.clientX, e.clientY); return; } const [x, y] = L(e); Object.assign(this.p, { x, y, down: true, inside: true }); try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {} if (this.onDown) this.onDown(x, y); e.preventDefault(); },
-      pointermove: e => { const [x, y] = L(e); Object.assign(this.p, { x, y, inside: true }); if (this.onMove) this.onMove(x, y); },
-      pointerup: e => { const [x, y] = L(e); this.p.down = false; if (this.onUp) this.onUp(x, y); if (e.pointerType !== 'mouse') this.p.inside = false; },
-      pointercancel: () => { this.p.down = false; if (this.onUp) this.onUp(this.p.x, this.p.y); },
+      // `holds(x, y)`: controls that are held or turned (a crank, a "Hold to spin!" button). Pressed while Pip talks, they wait
+      // like any tap, but a finger still down when he finishes starts them, so an early press isn't lost.
+      pointerdown: e => { Sound.ensure(); const [x, y] = L(e); if (typeof inputLocked === 'function' && inputLocked()) { e.preventDefault(); nudge(e.clientX, e.clientY); if (this.holds && this.holds(x, y)) { this.early = true; Object.assign(this.p, { x, y, down: true, inside: true }); try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {} } return; } Object.assign(this.p, { x, y, down: true, inside: true }); try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {} if (this.onDown) this.onDown(x, y); e.preventDefault(); },
+      pointermove: e => { const [x, y] = L(e); Object.assign(this.p, { x, y, inside: true }); if (this.onMove && !this.early) this.onMove(x, y); },
+      pointerup: e => { const [x, y] = L(e); this.p.down = false; if (this.early) this.early = false; else if (this.onUp) this.onUp(x, y); if (e.pointerType !== 'mouse') this.p.inside = false; },
+      contextmenu: e => e.preventDefault(),   // a long press is a hold, not a menu
+      pointercancel: () => { this.p.down = false; if (this.early) this.early = false; else if (this.onUp) this.onUp(this.p.x, this.p.y); },
       pointerleave: () => { if (!this.p.down) { this.p.inside = false; this.p.x = -999; this.p.y = -999; } }
     };
     for (const k in this.ev) this.canvas.addEventListener(k, this.ev[k]);
     this.off = Loop.add((t, dt) => {
-      this.t = t; const c = this.ctx; c.setTransform(this.scale, 0, 0, this.scale, 0, 0); c.clearRect(0, 0, W, H);
+      this.t = t; if (this.early && !inputLocked()) { this.early = false; if (this.onDown && this.holds(this.p.x, this.p.y)) this.onDown(this.p.x, this.p.y); }
+      const c = this.ctx; c.setTransform(this.scale, 0, 0, this.scale, 0, 0); c.clearRect(0, 0, W, H);
       this.cursor = 'default'; if (this.draw) this.draw(c, t, dt);
       if (this.canvas.style.cursor !== this.cursor) this.canvas.style.cursor = this.cursor;
     });
