@@ -33,6 +33,7 @@ You start on a map of the Lab's grounds. Each topic is a building along a windin
 **Electricity & Magnets** grew out of a homemade dynamo:
 
 - **Build a Dynamo:** crank a magnet between loops of wire to light a bulb and find three animals hiding in the dark. Spin faster, add loops or use a bigger magnet for more light.
+- **Inside the Wire:** slide a magnet through a coil and watch the electrons in a close-up of the wire. Swap copper for aluminum, iron or plastic: the push stays the same, but the flow changes.
 - **AC and DC:** the dynamo in slow motion. Follow the electrons back and forth, then see a rectifier send them one way to charge a battery.
 - **Save It for Later:** charge a battery and a capacitor, stop spinning, and find out which one lasts and which one flashes.
 - **Make a Magnet:** wrap a nail with wire and switch on an electromagnet to pick up paper clips.

@@ -424,6 +424,9 @@ Every badge and trophy across all topics, in one room. Mockup board "Trophy Hall
 - `showHome()`, `showHall()` (`src/08d_hall.js`) and `route()` (in `src/09_app.js`) switch views: `:root.at-home`, `:root.at-hall` or `:root.in-topic`, `App.view`, and `leaveActivity()` stops everything before switching.
 - The Trophy Hall (`src/08d_hall.js`): `drawTrophyHall` on the map (it sparkles while `hallNew()`), `renderHall()` builds the cases as HTML buttons with canvas icons, `Store.data.hallSeen` remembers which earned badges were shown, so new ones glow (`spinin`) once.
 
+### One topic leads to the next (as built)
+A topic can end with a peek at the next one, so the campus feels connected. Tapping the thunderstorm in **Cloud Maker** (`peek` in `src/07d_clouds.js`) shows what makes lightning, and Pip then points to Electricity & Magnets. On the map, a little storm cloud zaps the Power Station's roof (`stormTease`, `Home.stormy`) until the kid goes in. The first time the bulb lights in **Build a Dynamo**, Pip looks back at the lightning. A lead-in never adds a star, so badges already earned stay complete, and each line makes sense if the topics are done in the other order. Lightning is always a drawn bolt, never a screen flash.
+
 ### Campus grounds (as built, src/08e_grounds.js)
 The map is a place to explore, not just a menu. Everything here is decoration: the canvas stays `aria-hidden`, and the buildings' links carry the meaning.
 - **Garden strip:** `groundsLayout(L)` adds a band under the buildings (290 logical px tall, 460 on a phone) with a pond, a flower bed, a rock and more trees. Keep the bottom-left corner plain grass: the walkthrough's first tap lands there.

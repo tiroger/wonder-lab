@@ -196,6 +196,13 @@ const GARDEN = {
     const f = new Path2D('M-32 -24 L-14 -58 H22 L2 -24 Z M-14 -58 L2 -24 M32 -24 L20 -70 L32 -74 M-22 -66 H-6 M-14 -58 L-15 -66'); c.lineWidth = 9; c.lineCap = 'round'; c.stroke(f); c.strokeStyle = PC.coral; c.lineWidth = 5; c.stroke(f); c.strokeStyle = C.ink; c.lineWidth = 3;
     c.fillStyle = k ? PC.lemon : PC.metal; const lp = new Path2D('M26 -68 L44 -74 L44 -54 L26 -60 Z'); c.fill(lp); c.stroke(lp); c.lineWidth = 4;
   } },
+  wireCoil: { sound() { Sound.whoosh(); Sound.clink(.25); }, draw(c, t, e) {   // a copper coil on a stand; tapped, a magnet slides through it and a little light comes on
+    const k = poked(e, 2.4), x = k ? Math.sin((1 - k) * TAU * 1.5) * 44 : -34;
+    if (k) { c.fillStyle = `rgba(255,225,77,${.6 * Math.min(1, k * 2)})`; c.beginPath(); c.arc(0, -108, 24, 0, TAU); c.fill(); }
+    c.fillStyle = '#A87445'; for (const px of [-28, 20]) { c.fillRect(px, -30, 8, 30); c.strokeRect(px, -30, 8, 30); }
+    const loop = near => { for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(-24 + i * 12, -54, 8, 32, 0, near ? -PI / 2 : PI / 2, near ? PI / 2 : PI * 1.5); c.strokeStyle = C.ink; c.lineWidth = 8; c.stroke(); c.strokeStyle = PC.wire; c.lineWidth = 4.5; c.stroke(); } c.strokeStyle = C.ink; c.lineWidth = 4; };
+    loop(false); c.save(); barMagnet(c, x, -54, 0, .55); c.restore(); loop(true); c.fillStyle = k ? '#FFF3A0' : '#DDF3F7'; c.beginPath(); c.arc(0, -106, 11, 0, TAU); c.fill(); c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(0, -95); c.lineTo(0, -86); c.stroke(); c.lineWidth = 4;
+  } },
   fairyLights: { sound() { [0, 2, 4, 6].forEach((n, i) => Sound.xylo(PENTA[n] * 2, i * .08, .07)); }, draw(c, t, e) {   // lights strung between two posts; tapped, they glow one after another
     const k = poked(e, 2.4), cols = [PC.lemon, C.petal, C.water, C.leaf, C.carrot];
     c.fillStyle = '#A87445'; for (const x of [-48, 40]) { c.fillRect(x, -104, 8, 104); c.strokeRect(x, -104, 8, 104); } c.lineWidth = 2.5; c.beginPath(); c.moveTo(-44, -98); c.quadraticCurveTo(0, -56, 44, -98); c.stroke();

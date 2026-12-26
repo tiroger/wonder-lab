@@ -63,14 +63,27 @@ function cirrusCloud(c, x, y, s = 1, t = 0) {
   c.restore(); return ellipse(x, y, 110 * s, 40 * s);
 }
 // a towering thunderstorm cloud with a flat, anvil-shaped top
+const STORM_SHAPE = 'M-70 40 Q-96 10 -66 -10 Q-74 -60 -40 -80 Q-60 -130 -110 -150 Q-20 -170 0 -160 Q20 -170 110 -150 Q60 -130 42 -82 Q80 -60 70 -10 Q100 12 72 40 Q0 56 -70 40 Z';
 function stormCloud(c, x, y, s = 1, fill = WC.storm) {
-  c.save(); c.translate(x, y); c.scale(s, s); const P = new Path2D();
-  P.moveTo(-70, 40); P.quadraticCurveTo(-96, 10, -66, -10); P.quadraticCurveTo(-74, -60, -40, -80); P.quadraticCurveTo(-60, -130, -110, -150);
-  P.quadraticCurveTo(-20, -170, 0, -160); P.quadraticCurveTo(20, -170, 110, -150); P.quadraticCurveTo(60, -130, 42, -82);
-  P.quadraticCurveTo(80, -60, 70, -10); P.quadraticCurveTo(100, 12, 72, 40); P.quadraticCurveTo(0, 56, -70, 40); P.closePath();
+  c.save(); c.translate(x, y); c.scale(s, s); const P = new Path2D(STORM_SHAPE);
   const g = c.createLinearGradient(0, -160, 0, 50); g.addColorStop(0, '#E6EAF0'); g.addColorStop(1, fill);
   c.fillStyle = g; c.fill(P); c.strokeStyle = C.ink; c.lineWidth = 4 / s; c.lineJoin = 'round'; c.stroke(P); c.restore();
   return rrect(x - 110 * s, y - 165 * s, 220 * s, 215 * s, 30 * s);
+}
+// a look inside a storm cloud drawn at the same spot: bits of ice bump together (e = seconds since it opened, k = 0..1 how
+// see-through it is), and plus charges gather at the top, minus charges at the bottom
+function insideStorm(c, x, y, t, e, k) {
+  c.save(); c.translate(x, y); const P = new Path2D(STORM_SHAPE); c.save(); c.globalAlpha = k * .92; c.clip(P); c.fillStyle = '#33415F'; c.fillRect(-120, -180, 240, 240);
+  const r = seeded(23);
+  for (let i = 0; i < 16; i++) {
+    const bx = -42 + (i % 4) * 28 + r() * 8 - 4, by = -72 + Math.floor(i / 4) * 21 + r() * 8 - 4, a = r() * TAU, sp = 3 + r() * 3, px = bx + (RM ? 0 : Math.sin(t * sp + a) * 13), py = by + (RM ? 0 : Math.cos(t * sp * .8 + a) * 11), q = 4 + r() * 4;
+    c.fillStyle = WC.snow; c.strokeStyle = '#A9DDF1'; c.lineWidth = 2; c.beginPath(); for (let j = 0; j < 6; j++) c.lineTo(px + Math.cos(j * PI / 3 + a) * q, py + Math.sin(j * PI / 3 + a) * q); c.closePath(); c.fill(); c.stroke();
+  }
+  const signs = (P, minus, col) => P.forEach(([sx, sy], i) => { const g = RM ? 1 : clamp(e * 1.6 - .8 - i * .5, 0, 1); if (!g) return;
+    c.fillStyle = col; c.strokeStyle = C.ink; c.lineWidth = 2.5; c.beginPath(); c.arc(sx, sy, 12 * g, 0, TAU); c.fill(); c.stroke();
+    c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(sx - 6 * g, sy); c.lineTo(sx + 6 * g, sy); if (!minus) { c.moveTo(sx, sy - 6 * g); c.lineTo(sx, sy + 6 * g); } c.stroke(); });
+  signs([[0, -138], [-40, -134], [40, -134], [-20, -106], [20, -106]], false, C.sun); signs([[0, 24], [-34, 20], [34, 20], [-60, 16], [60, 16]], true, '#8FD0EE');
+  c.restore(); c.strokeStyle = C.ink; c.lineWidth = 4; c.lineJoin = 'round'; c.stroke(P); c.restore();
 }
 // falling rain or snow under a cloud: streaks from (x0..x1, y0) down to y1
 function precip(c, t, x0, x1, y0, y1, snow = false, n = 22) {

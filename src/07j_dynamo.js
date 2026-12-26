@@ -24,6 +24,7 @@ const DYN_DRAW = {
     c.globalAlpha = 1; if (open) { c.fillStyle = '#fff'; for (const x of [107, 135]) { c.beginPath(); c.arc(x, 156, 13, 0, TAU); c.fill(); } c.fillStyle = PC.dark; for (const x of [109, 133]) { c.beginPath(); c.arc(x, 157, 6, 0, TAU); c.fill(); } } c.restore();
   }
 };
+let dynSparkSaid = false; // Pip links the bulb to the storm in Cloud Maker once per visit to the app
 const A_dynamo = {
   id: 'power.dynamo', name: 'Build a Dynamo', icon: 'dynamo',
   badge: { id: 'power.b.dynamo', name: 'Dynamo Builder', desc: 'You turned spinning into electricity and lit up the night!', how: 'Not yet! Spin the crank and find out what makes the bulb brighter in <b>Build a Dynamo</b>.', reward: 'bikeLamp' },
@@ -64,7 +65,7 @@ const A_dynamo = {
       if (s.turn > PI) { s.turn -= PI; Sound.click(); }
       Sound.hum(sp > .04 && s.mag ? .012 + .035 * sp : 0, 70 + 150 * sp);
       // what the kid just found out
-      if (s.b > .12 && !s.lit) { s.lit = true; if (earn('spin', ...BULB)) news('It glows! The spinning magnet pushes teeny bits in the wire, called <b>electrons</b>. Moving electrons are <b>electricity</b>!'); }
+      if (s.b > .12 && !s.lit) { s.lit = true; if (earn('spin', ...BULB)) news('It glows! The spinning magnet pushes teeny bits in the wire, called <b>electrons</b>. Moving electrons are <b>electricity</b>!'); if (!dynSparkSaid) { dynSparkSaid = true; news('Lightning is electricity too, just much bigger!'); } }
       for (const p of DYN_PALS) if (s.b >= p.at && !s.seen[p.id]) {
         s.seen[p.id] = true; Sound.sparkle();
         if (p.id === 'hog') news('You found the hedgehog!'); if (p.id === 'cat') news('You found the cat! Meow!'); if (p.id === 'owl') news('You found the owl! Hoo, hoo!');
