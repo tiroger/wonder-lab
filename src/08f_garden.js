@@ -188,6 +188,48 @@ const GARDEN = {
     for (let i = 0; i < 4; i++) { c.save(); c.rotate(i * PI / 2); const sail = rrect(6, -12, 78, 24, 4); c.fillStyle = i % 2 ? C.carrot : C.sun; c.fill(sail); c.stroke(sail); c.lineWidth = 2; c.beginPath(); c.moveTo(6, 0); c.lineTo(84, 0); c.moveTo(32, -12); c.lineTo(32, 12); c.moveTo(58, -12); c.lineTo(58, 12); c.stroke(); c.lineWidth = 4; c.restore(); }
     c.fillStyle = C.ink; c.beginPath(); c.arc(0, 0, 8, 0, TAU); c.fill(); c.restore();
   } },
+  // ---- Electricity & Magnets ----
+  bikeLamp: { sound() { Sound.hop(); Sound.tap(6); }, draw(c, t, e) {   // a parked bike; tapped, its wheel spins and the dynamo lights the lamp
+    const k = poked(e, 2.2), a = k ? (1 - k) * 22 : 0;
+    if (k) { c.fillStyle = `rgba(255,225,77,${.6 * k})`; c.beginPath(); c.moveTo(44, -64); c.lineTo(92, -84); c.lineTo(92, -34); c.closePath(); c.fill(); }
+    for (const x of [-32, 32]) { c.lineWidth = 5; c.beginPath(); c.arc(x, -24, 22, 0, TAU); c.stroke(); c.lineWidth = 1.8; for (let i = 0; i < 6; i++) { const q = a + i * PI / 3; c.beginPath(); c.moveTo(x, -24); c.lineTo(x + Math.cos(q) * 20, -24 + Math.sin(q) * 20); c.stroke(); } }
+    const f = new Path2D('M-32 -24 L-14 -58 H22 L2 -24 Z M-14 -58 L2 -24 M32 -24 L20 -70 L32 -74 M-22 -66 H-6 M-14 -58 L-15 -66'); c.lineWidth = 9; c.lineCap = 'round'; c.stroke(f); c.strokeStyle = PC.coral; c.lineWidth = 5; c.stroke(f); c.strokeStyle = C.ink; c.lineWidth = 3;
+    c.fillStyle = k ? PC.lemon : PC.metal; const lp = new Path2D('M26 -68 L44 -74 L44 -54 L26 -60 Z'); c.fill(lp); c.stroke(lp); c.lineWidth = 4;
+  } },
+  fairyLights: { sound() { [0, 2, 4, 6].forEach((n, i) => Sound.xylo(PENTA[n] * 2, i * .08, .07)); }, draw(c, t, e) {   // lights strung between two posts; tapped, they glow one after another
+    const k = poked(e, 2.4), cols = [PC.lemon, C.petal, C.water, C.leaf, C.carrot];
+    c.fillStyle = '#A87445'; for (const x of [-48, 40]) { c.fillRect(x, -104, 8, 104); c.strokeRect(x, -104, 8, 104); } c.lineWidth = 2.5; c.beginPath(); c.moveTo(-44, -98); c.quadraticCurveTo(0, -56, 44, -98); c.stroke();
+    cols.forEach((col, i) => { const [x, y] = qpt([-44, -98], [0, -56], [44, -98], (i + .8) / 5.6), on = k && Math.sin(e * 5 - i) > -.2; if (on) { c.fillStyle = 'rgba(255,240,150,.55)'; c.beginPath(); c.arc(x, y + 11, 15, 0, TAU); c.fill(); } c.fillStyle = col; c.beginPath(); c.ellipse(x, y + 11, 6, 8.5, 0, 0, TAU); c.fill(); c.stroke(); }); c.lineWidth = 4;
+  } },
+  solarLamp: { sound() { Sound.tap(7); }, draw(c, t, e) {   // a solar garden lamp: it saves up sunshine; tapped, it glows
+    const k = poked(e, 3); if (k) { const g = c.createRadialGradient(0, -70, 4, 0, -70, 58); g.addColorStop(0, `rgba(255,225,77,${.9 * Math.min(1, k * 2)})`); g.addColorStop(1, 'rgba(255,225,77,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, -70, 58, 0, TAU); c.fill(); }
+    c.fillStyle = PC.steel; c.fillRect(-4, -48, 8, 48); c.strokeRect(-4, -48, 8, 48); const j = rrect(-18, -90, 36, 44, 8); c.fillStyle = k ? '#FFF3A0' : '#DDF3F7'; c.fill(j); c.stroke(j);
+    const top = new Path2D('M-28 -90 L-20 -104 H20 L28 -90 Z'); c.fillStyle = '#2F5E9E'; c.fill(top); c.stroke(top); c.lineWidth = 1.8; c.strokeStyle = '#A9DDF1'; c.beginPath(); c.moveTo(-8, -103); c.lineTo(-10, -92); c.moveTo(8, -103); c.lineTo(10, -92); c.stroke(); c.strokeStyle = C.ink; c.lineWidth = 4;
+  } },
+  bigMagnet: { sound() { Sound.clink(); Sound.clink(.09); Sound.clink(.18); }, draw(c, t, e) {   // a giant horseshoe magnet; tapped, paper clips leap up to it
+    const k = poked(e, 1.8), up = k ? Math.min(1, Math.sin(PI * (1 - k)) * 1.6) : 0; const u = new Path2D('M-28 -52 V-86 A28 28 0 0 1 28 -86 V-52');
+    c.lineCap = 'butt'; c.lineWidth = 29; c.stroke(u); c.strokeStyle = PC.coral; c.lineWidth = 21; c.stroke(u); c.strokeStyle = C.ink; c.lineWidth = 4; c.fillStyle = PC.pole; for (const x of [-40.5, 15.5]) { c.fillRect(x, -56, 25, 16); c.strokeRect(x, -56, 25, 16); }
+    c.lineCap = 'round'; for (const [x, a] of [[-30, .4], [-8, 1.9], [12, .1], [32, 2.6]]) { const y = lerp(-6, -34, up); c.save(); c.translate(lerp(x, x < 0 ? -28 : 28, up * .7), y); c.rotate(lerp(a, PI / 2, up)); c.lineWidth = 2.6; c.stroke(new Path2D('M-8 -4 H8 A4 4 0 0 1 8 4 H-9 A3 3 0 0 1 -9 -2 H6')); c.restore(); } c.lineWidth = 4;
+  } },
+  doorbell: { sound() { Sound.xylo(PENTA[4], 0); Sound.xylo(PENTA[2], .28); }, draw(c, t, e) {   // a tiny door in a frame; tapped, the bell rings: ding-dong!
+    const k = poked(e, 1.4); const d = rrect(-30, -108, 56, 108, 8); c.fillStyle = PC.teal; c.fill(d); c.stroke(d); c.lineWidth = 2.5; c.stroke(rrect(-21, -98, 38, 38, 5)); c.stroke(rrect(-21, -50, 38, 38, 5)); c.fillStyle = PC.lemon; c.beginPath(); c.arc(15, -54, 4, 0, TAU); c.fill(); c.stroke();
+    c.lineWidth = 3.5; const b = rrect(34, -76, 18, 30, 6); c.fillStyle = '#FFFDF5'; c.fill(b); c.stroke(b); c.fillStyle = k ? PC.lemon : PC.coral; c.beginPath(); c.arc(43, -61, 5.5, 0, TAU); c.fill(); c.stroke();
+    if (k) { c.strokeStyle = PC.lemonDeep; c.lineWidth = 3; for (const r of [14, 22]) { c.beginPath(); c.arc(43, -61, r + (1 - k) * 8, -.8, .8); c.stroke(); } c.strokeStyle = C.ink; } c.lineWidth = 4;
+  } },
+  pinwheel: { sound() { Sound.whoosh(); }, draw(c, t, e) {   // a paper pinwheel; tapped, it whirls
+    const k = poked(e, 2), a = (RM ? .3 : t * .6) + (k ? (1 - k) * (2 - (1 - k)) * 16 : 0), cols = [PC.coral, PC.lemon, PC.teal, C.petal];
+    c.fillStyle = '#E6C48E'; c.fillRect(-4, -88, 8, 88); c.strokeRect(-4, -88, 8, 88); c.save(); c.translate(0, -90); c.rotate(a); c.lineWidth = 3; cols.forEach((col, i) => { c.save(); c.rotate(i * PI / 2); const b = new Path2D('M0 0 L0 -42 Q26 -40 30 -18 Z'); c.fillStyle = col; c.fill(b); c.stroke(b); c.restore(); }); c.fillStyle = '#FFFDF5'; c.beginPath(); c.arc(0, 0, 6, 0, TAU); c.fill(); c.stroke(); c.restore(); c.lineWidth = 4;
+  } },
+  streetLamp: { sound() { Sound.click(); Sound.tap(8); }, draw(c, t, e) {   // an old street lamp; tapped, it lights up and a moth visits
+    const k = poked(e, 3); if (k) { const g = c.createRadialGradient(0, -112, 4, 0, -112, 62); g.addColorStop(0, `rgba(255,225,77,${.9 * Math.min(1, k * 2)})`); g.addColorStop(1, 'rgba(255,225,77,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, -112, 62, 0, TAU); c.fill(); }
+    c.fillStyle = PC.night; c.fillRect(-4, -92, 8, 92); c.strokeRect(-4, -92, 8, 92); c.fillRect(-14, -10, 28, 10); c.strokeRect(-14, -10, 28, 10); const g2 = new Path2D('M-18 -132 H18 L12 -92 H-12 Z'); c.fillStyle = k ? '#FFF3A0' : '#DDF3F7'; c.fill(g2); c.stroke(g2); const cap = new Path2D('M-24 -132 L0 -150 L24 -132 Z'); c.fillStyle = PC.night; c.fill(cap); c.stroke(cap);
+    if (k) { c.save(); butterfly(c, 26 + Math.cos(e * 4) * 9, -118 + Math.sin(e * 5) * 8, t, .4, '#E6D9C0'); c.restore(); }
+  } },
+  windTurbine: { tall: true, sound() { Sound.whoosh(); Sound.zap(); }, draw(c, t, e) {   // the Electricity & Magnets landmark: a tall wind turbine; tapped, it speeds up and its lights come on
+    const k = poked(e, 2.6), spin = (RM ? .4 : t * 1.1) + (k ? (1 - k) * 14 : 0); const tower = new Path2D('M-12 0 L-5 -176 H5 L12 0 Z'); c.fillStyle = '#FFFDF5'; c.fill(tower); c.stroke(tower);
+    for (let i = 0; i < 4; i++) { c.fillStyle = k ? PC.lemon : PC.metalDeep; c.lineWidth = 2.5; c.beginPath(); c.arc(0, -34 - i * 34, 4.5, 0, TAU); c.fill(); c.stroke(); } c.lineWidth = 4;
+    c.save(); c.translate(0, -180); c.rotate(spin); for (let i = 0; i < 3; i++) { c.save(); c.rotate(i * TAU / 3); const b = new Path2D('M-7 0 Q-17 -36 0 -86 Q13 -36 7 0 Z'); c.fillStyle = '#FFFDF5'; c.fill(b); c.stroke(b); c.fillStyle = PC.coral; c.save(); c.clip(b); c.fillRect(-20, -90, 40, 18); c.restore(); c.stroke(b); c.restore(); } c.fillStyle = PC.lemon; c.beginPath(); c.arc(0, 0, 10, 0, TAU); c.fill(); c.stroke(); c.restore();
+  } },
 };
 function kidneyAt(x, y) { const p = new Path2D(); p.ellipse(x, y, 9, 6, -.2, 0, TAU); return p; }
 function drawApple(c, x, y) { c.fillStyle = '#E04B4B'; c.strokeStyle = C.ink; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(x - 3, y - 3, 2.2, 0, TAU); c.fill(); c.lineWidth = 4; }

@@ -1,5 +1,6 @@
 """Transcribe every recorded clip with gpt-4o-transcribe and list the ones that don't match the script.
-Usage: python3 voice/check.py [--fix] [voice ...]   (default: every voice with a pack; a few cents per voice)
+Usage: python3 voice/check.py [--new] [--fix] [voice ...]   (default: every voice with a pack; a few cents per voice)
+  --new   only the lines added since the last commit
   --fix   delete clips that look wrong and re-record them (up to 3 tries each)"""
 import glob, json, os, re, subprocess, sys, uuid, urllib.request, difflib
 from concurrent.futures import ThreadPoolExecutor
@@ -20,9 +21,10 @@ def check(voice, item):
     chars = difflib.SequenceMatcher(None, ''.join(norm(text)), ''.join(norm(heard))).ratio()
     return k, text, heard, max(words, chars)
 
-args = sys.argv[1:]; fix = '--fix' in args; voices = [a for a in args if a != '--fix'] or [os.path.basename(p)[:-5] for p in sorted(glob.glob('voice/packs/*.json'))]
+args = sys.argv[1:]; fix = '--fix' in args; voices = [a for a in args if a not in ('--fix', '--new')] or [os.path.basename(p)[:-5] for p in sorted(glob.glob('voice/packs/*.json'))]
+old = json.loads(subprocess.run(['git', 'show', 'HEAD:voice/lines.json'], check=True, capture_output=True).stdout) if '--new' in args else {}
 for voice in voices:
-    todo = list(lines.items())
+    todo = [(k, t) for k, t in lines.items() if k not in old]
     for attempt in range(4 if fix else 1):
         with ThreadPoolExecutor(6) as ex: res = sorted(ex.map(lambda it: check(voice, it), todo), key=lambda r: r[3])
         bad = [r for r in res if r[3] < .9]
