@@ -12,7 +12,12 @@ const TOPICS = [
     accent: { ground: '#E3F2F9', dot: '#CBE5F1', tab: '#8FD0EE', stage: '#BFE6F4', bold: '#1D6E99', plate: '#1D6E99' },
     activities: [A_wcycle, A_jar, A_clouds, A_cloudnames, A_bottle, A_station, A_wquiz],
     master: { id: 'weather.b.master', name: 'Meteorologist', icon: 'wtrophy', desc: 'You earned every weather badge! A meteorologist is a scientist who studies weather.',
-      how: 'Not yet! Earn all the Weather and Water badges to win the <b>Meteorologist</b> trophy. A meteorologist is a scientist who studies weather.' } }
+      how: 'Not yet! Earn all the Weather and Water badges to win the <b>Meteorologist</b> trophy. A meteorologist is a scientist who studies weather.' } },
+  { id: 'power', name: 'Electricity & Magnets', building: drawPowerStation, landmark: 'windTurbine', pip: 'hardhat',
+    accent: { ground: '#E4F3F0', dot: '#CBE5DF', tab: '#FFE14D', stage: '#0B4650', bold: '#0B6670', plate: '#0B4650' },
+    activities: [A_dynamo, A_acdc, A_store, A_magnet, A_circuit, A_spin, A_pquiz],
+    master: { id: 'power.b.master', name: 'Electrical Engineer', icon: 'ptrophy', desc: 'You earned every electricity badge! Electrical engineers design things that make and use electricity.',
+      how: 'Not yet! Earn all the Electricity and Magnets badges to win the <b>Electrical Engineer</b> trophy. Electrical engineers design things that make and use electricity.' } }
 ];
 const App = { view: '', topic: null, act: null, inst: null, greeted: false, toastQ: [], toastOn: false, current: '', sayQ: [] };
 // queued lines start only after Pip has finished and taken a breath
@@ -70,6 +75,13 @@ const PIP_COSTUMES = {
     c.fillStyle = C.sun; c.strokeStyle = C.ink; c.lineWidth = 3; c.lineJoin = 'round';
     c.beginPath(); c.moveTo(-21, -28); c.quadraticCurveTo(-20, -52, 0, -53); c.quadraticCurveTo(20, -52, 21, -28); c.closePath(); c.fill(); c.stroke();
     c.beginPath(); c.moveTo(-38, -26); c.quadraticCurveTo(0, -38, 38, -26); c.quadraticCurveTo(0, -16, -38, -26); c.closePath(); c.fill(); c.stroke();
+  } },
+  hardhat: { hidesSprout: true, draw(c, t) { // a yellow hard hat with a lamp on the front
+    c.fillStyle = 'rgba(255,240,150,.45)'; c.beginPath(); c.arc(0, -38, RM ? 15 : 15 + Math.sin(t * 3) * 1.5, 0, TAU); c.fill();
+    c.fillStyle = '#FFE14D'; c.strokeStyle = C.ink; c.lineWidth = 3; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(-28, -24); c.quadraticCurveTo(-28, -56, 0, -57); c.quadraticCurveTo(28, -56, 28, -24); c.closePath(); c.fill(); c.stroke();
+    c.lineWidth = 2.5; c.beginPath(); c.moveTo(-13, -50); c.quadraticCurveTo(-16, -40, -16, -28); c.moveTo(13, -50); c.quadraticCurveTo(16, -40, 16, -28); c.stroke();
+    c.lineWidth = 3; const brim = rrect(-36, -29, 72, 9, 4.5); c.fill(brim); c.stroke(brim); c.fillStyle = '#FFFDF5'; c.beginPath(); c.arc(0, -39, 7.5, 0, TAU); c.fill(); c.stroke();
   } },
   goggles: { draw(c) { // lab goggles: a strap and two tinted lenses (his eyes show through)
     c.strokeStyle = C.ink; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(-36, -6); c.lineTo(-23, -5); c.moveTo(23, -5); c.lineTo(36, -6); c.moveTo(-1, -5); c.lineTo(1, -5); c.stroke();

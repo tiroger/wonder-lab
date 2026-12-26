@@ -425,9 +425,67 @@ function scriptCoverage() {
   }
   report.wquiz = (await stars('weather.quiz.')).length + ' of ' + (await page.evaluate(() => WQUIZ.length));
   }
+  {   // the electricity topic, in its own block for the same reason
+  const pst = f => page.evaluate(`(() => { const s = App.inst.state(); return ${f}; })()`), geo = () => page.evaluate(() => App.inst.geo), current = () => page.evaluate(() => plainText(App.current));
+  const press = async p => { await closeToasts(); await page.mouse.move(...await at(...p)); await page.mouse.down(); }, lift = async () => { await page.mouse.up(); await sleep(250); };
+  const until = (f, ms = 20000) => page.waitForFunction(`(() => { const s = App.inst.state(); return ${f}; })()`, null, { timeout: ms }).then(() => true, () => false);
+  // ---------- Electricity & Magnets: Build a Dynamo ----------
+  await sleep(1300); await closeToasts(); await page.evaluate(() => go('#/power/power.dynamo')); await page.evaluate(() => scrollTo(0, 0)); await sleep(900);   // the quiz left the page scrolled down
+  const yg = await geo(), dynamo = { theme: await page.evaluate(() => ({ crumb: document.querySelector('#crumbTopic').textContent, bold: getComputedStyle(document.documentElement).getPropertyValue('--bold').trim(), costume: App.topic.pip })) };
+  await tap(...yg.mags[0]); await press(yg.hold); await sleep(2000); dynamo.noMagnet = (await pst('s.v > 5 && s.b === 0')) && !(await stars('power.dynamo.')).length; await lift();
+  await until('s.v === 0'); await tap(...yg.mags[1]);
+  { const [cx, cy] = yg.crank, pt = i => [cx + Math.cos(i * .5) * 60, cy + Math.sin(i * .5) * 60]; await press(pt(0)); for (let i = 1; i < 60; i++) { await page.mouse.move(...await at(...pt(i))); await sleep(16); } await lift(); }   // cranked round and round by hand
+  dynamo.crank = (await stars('power.dynamo.')).includes('power.dynamo.spin');
+  dynamo.stops = await until('s.v === 0 && s.b === 0') && (await sleep(200), await stars('power.dynamo.')).includes('power.dynamo.still');
+  const topGlow = async () => { await press(yg.hold); await sleep(3200); const b = await pst('s.b'); await lift(); return b; };
+  dynamo.glow = [await topGlow()]; dynamo.owlHides = !(await pst('!!s.seen.owl'));
+  await tap(...yg.loops[2]); dynamo.glow.push(await topGlow()); await tap(...yg.mags[2]); dynamo.glow.push(await topGlow());
+  await sleep(300); dynamo.stars = await stars('power.dynamo.'); report.dynamo = dynamo;
+
+  // ---------- Electricity & Magnets: AC and DC ----------
+  await tab('power.acdc'); const ag = await geo(), acdc = {};
+  await press(ag.hold); acdc.full = await until('s.lv >= 1', 30000); await lift(); await tap(...ag.box); await tap(...ag.pill);
+  await press(ag.hold); await until('s.turnOut > 11'); acdc.noCharge = await pst('!s.rec && s.lv <= .11'); await lift(); await sleep(300);
+  acdc.stars = await stars('power.acdc.'); report.acdc = acdc;
+
+  // ---------- Electricity & Magnets: Save It for Later ----------
+  await tab('power.store'); const vg = await geo(), store = {};
+  await press(vg.hold); store.full = await until('s.bat >= 1'); await lift(); await sleep(500); await tap(...vg.lamp); await sleep(2500);
+  store.lasts = await pst('s.lamp && s.bat > .5 && s.sp === 0'); await tap(...vg.cap); const c0t = Date.now(); await press(vg.hold); await until('s.cap >= 1'); store.quick = Date.now() - c0t < 3000; await lift();
+  await tap(...vg.sw); store.empties = await pst('s.cap === 0 && !s.lamp'); await until('s.ask'); await tap(...vg.cap); store.hint = (await current()).includes('Hint') && !(await stars('power.store.')).includes('power.store.longer');
+  await tap(...vg.bat); store.stars = await stars('power.store.'); report.store = store;
+
+  // ---------- Electricity & Magnets: Make a Magnet ----------
+  await tab('power.magnet'); const mg = await geo(), magnet = {}, clips = () => pst('s.clips.filter(q => q.up > .9).length');
+  await tap(...mg.sw); magnet.needsWire = (await pst('!s.on')) && !(await stars('power.magnet.')).length;
+  await tap(...mg.nail); await tap(...mg.sw); await sleep(900); magnet.few = await clips(); await tap(...mg.nail); magnet.offFirst = await pst('s.lvl === 1');
+  await tap(...mg.sw); await sleep(900); magnet.dropped = (await clips()) === 0; await tap(...mg.nail); await tap(...mg.nail); await tap(...mg.sw); await sleep(900); magnet.many = await clips();
+  await tap(...mg.compass); magnet.stars = await stars('power.magnet.'); report.magnet = magnet;
+
+  // ---------- Electricity & Magnets: Circuit Builder ----------
+  await tab('power.circuit'); const ig = await geo(), circuit = { lights: {} };
+  await tap(...ig.sw); await sleep(400); circuit.gapDark = await pst('s.sw && s.b === 0'); await drag([ig.items.wire, ig.gap]); await sleep(500); circuit.wireLights = await pst('s.b > .9');
+  await tap(...ig.sw); await sleep(700); circuit.switchOff = await pst('s.b < .05'); await tap(...ig.sw);
+  for (const k of ['coin', 'eraser', 'foil', 'stick']) { await drag([ig.items[k], ig.gap]); await sleep(700); circuit.lights[k] = await pst('s.b > .9'); }
+  circuit.stars = await stars('power.circuit.'); report.circuit = circuit;
+
+  // ---------- Electricity & Magnets: What Does the Spinning? ----------
+  await tab('power.spin'); for (const p of [[150, 150], [560, 150], [200, 420], [620, 420]]) await tap(...p);
+  report.spin = { stars: await stars('power.spin.') };
+
+  // ---------- Electricity & Magnets: Electricity Quiz ----------
+  await tab('power.quiz');
+  for (let round = 0; round < 6; round++) {
+    if (round && (await stars('power.quiz.')).length === (await page.evaluate(() => PQUIZ.length))) break;
+    if (round) { await page.click('.q-end .btn'); await sleep(300); }
+    for (let q = 0; q < 8; q++) { const text = await page.textContent('.q-text'), answer = await page.evaluate(t => PQUIZ.find(x => x.q === t).a[0], text); await page.click(`.choice:text-is("${answer}")`); await sleep(300); await page.click('.q-foot .btn'); await sleep(300); }
+  }
+  report.pquiz = (await stars('power.quiz.')).length + ' of ' + (await page.evaluate(() => PQUIZ.length));
+  }
   await sleep(8000); // let badge pop-ups finish
   await closeToasts(); await sleep(1500); await closeToasts();
   report.weatherBadges = await page.evaluate(() => Object.keys(Store.data.badges).filter(k => k.startsWith('weather.')).sort());
+  report.powerBadges = await page.evaluate(() => Object.keys(Store.data.badges).filter(k => k.startsWith('power.')).sort());
 
   // ---------- Routing: every place has its own link (fresh sessions, so the main run's recorders stay clean) ----------
   const extraSaid = []; // lines said in the fresh sessions, checked for recordings with the rest
@@ -838,6 +896,15 @@ function scriptCoverage() {
     'Weather Station: 5 stars, and a tool explains how to test it first': report.station.stars.length === 5 && report.station.hintFirst,
     'Weather Quiz: every question earns a star': /^(\d+) of \1$/.test(report.wquiz),
     'Weather & Water: every badge and the Meteorologist trophy': report.weatherBadges.length === 8 && report.weatherBadges.includes('weather.b.master'),
+    'Build a Dynamo: 6 stars, in the Electricity & Magnets colors with Pip in his hard hat': report.dynamo.stars.length === 6 && report.dynamo.theme.crumb === 'Electricity & Magnets' && report.dynamo.theme.bold === '#0B6670' && report.dynamo.theme.costume === 'hardhat',
+    'Build a Dynamo: no magnet or no spinning means no light; more loops, then a bigger magnet, glow brighter': report.dynamo.noMagnet && report.dynamo.crank && report.dynamo.stops && report.dynamo.owlHides && report.dynamo.glow[1] > report.dynamo.glow[0] + .1 && report.dynamo.glow[2] > report.dynamo.glow[1] + .1,
+    'AC and DC: 5 stars; the battery fills with the rectifier and not without it': report.acdc.stars.length === 5 && report.acdc.full && report.acdc.noCharge,
+    'Save It for Later: 5 stars; the battery lasts, the capacitor is quick and empties in a flash': report.store.stars.length === 5 && report.store.full && report.store.lasts && report.store.quick && report.store.empties && report.store.hint,
+    'Make a Magnet: 5 stars; clips drop when it is off, and more loops lift more': report.magnet.stars.length === 5 && report.magnet.needsWire && report.magnet.offFirst && report.magnet.dropped && report.magnet.few === 2 && report.magnet.many === 9,
+    'Circuit Builder: 5 stars; only a closed loop of conductors lights the bulb': report.circuit.stars.length === 5 && report.circuit.gapDark && report.circuit.wireLights && report.circuit.switchOff && JSON.stringify(report.circuit.lights) === JSON.stringify({ coin: true, eraser: false, foil: true, stick: false }),
+    'What Does the Spinning?: 4 stars': report.spin.stars.length === 4,
+    'Electricity Quiz: every question earns a star': /^(\d+) of \1$/.test(report.pquiz),
+    'Electricity & Magnets: every badge and the Electrical Engineer trophy': report.powerBadges.length === 8 && report.powerBadges.includes('power.b.master'),
     'Every badge and trophy': report.badges.length === report.totals.badges,
     'Routing: each place has its own link': report.routing.start === '#/' && report.routing.entered === '#/plants/parts' && report.routing.tabHash === '#/plants/seed',
     'Routing: back returns to the previous activity': report.routing.back.hash === '#/plants/seed' && report.routing.back.act === 'seed' && report.routing.back.tab === 'seed',
@@ -888,7 +955,7 @@ function scriptCoverage() {
     'Trophy Hall: reachable from a topic\'s badge shelf': report.hall.fromShelf === 'hall',
     'Theme: inside a topic, the page takes its accent': report.theme.topic.ground === '#E8F3E1' && report.theme.topic.bold === '#2A7340' && report.theme.topic.tab === 'rgb(255, 201, 60)' && report.theme.topic.stage === 'rgb(191, 230, 244)',
     'Theme: the map uses the shared colors': report.theme.home.ground === '#F6F1E4' && report.theme.home.bold === '',
-    'Costumes: each one changes Pip and keeps his eyes and mouth showing': Object.keys(report.theme.costumes).length === 3 && Object.values(report.theme.costumes).every(c => c.diff > 300 && c.eyes && c.pupils && c.mouth),
+    'Costumes: each one changes Pip and keeps his eyes and mouth showing': Object.keys(report.theme.costumes).length === 4 && Object.values(report.theme.costumes).every(c => c.diff > 300 && c.eyes && c.pupils && c.mouth),
     'Costumes: worn only inside a topic': report.theme.wear.topic > report.theme.wear.plain && report.theme.wear.home === report.theme.wear.plain,
     'Topic checks catch a broken topic': ['needs a building', 'accent needs bold', 'unknown costume cape'].every(m => report.theme.catches.some(x => x.includes(m))),
     'Trophy Hall: phone layout, no sideways scrolling': report.hall.phone.view === 'hall' && !report.hall.phone.sideways && report.hall.phone.minTap >= 44,

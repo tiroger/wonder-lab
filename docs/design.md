@@ -318,6 +318,7 @@ Chosen accent palettes (Roger approved these and the costumes on 2026-10-03; Spa
 | Plants & Seeds (today) | `#E8F3E1` | `#D3E8CB` | `#FFC93C` | `#BFE6F4` | `#2A7340` |
 | Space (example) | `#E7E8F7` | `#D4D7F0` | `#AEB6F2` | `#2E3A6B` | `#3F4FB8` |
 | Weather & Water | `#E3F2F9` | `#CBE5F1` | `#8FD0EE` | `#BFE6F4` | `#1D6E99` |
+| Electricity & Magnets | `#E4F3F0` | `#CBE5DF` | `#FFE14D` | `#0B4650` | `#0B6670` |
 
 Accent rules:
 - Text on an accent is always `--ink`, at 4.5:1 or better.
@@ -327,7 +328,7 @@ Accent rules:
 - `checkIds()` reports, at startup, a topic missing its `building`, any accent color, or with an unknown costume; the walkthrough fails on it.
 
 **Pip's costumes:**
-- **Drawing:** `PIP_COSTUMES` in `src/09_app.js`: `helmet` (a glass space helmet with a shine and a blinking light), `rainhat` (a yellow rain hat; `hidesSprout`), `goggles` (lab goggles with tinted lenses). `pipFigure` draws the costume over Pip, only inside a topic (never on the map or in the Hall). A new costume is one more entry, drawn around Pip's origin.
+- **Drawing:** `PIP_COSTUMES` in `src/09_app.js`: `helmet` (a glass space helmet with a shine and a blinking light), `rainhat` (a yellow rain hat; `hidesSprout`), `goggles` (lab goggles with tinted lenses), `hardhat` (a yellow hard hat with a lamp; `hidesSprout`). `pipFigure` draws the costume over Pip, only inside a topic (never on the map or in the Hall). A new costume is one more entry, drawn around Pip's origin.
 - **Pip must stay readable.** Never cover his eyes or mouth, which carry his expressions. Keep the 3 px outline. Respect `RM`.
 
 ### IDs must be unique across topics
@@ -437,9 +438,9 @@ The map is a place to explore, not just a menu. Everything here is decoration: t
 - **State** lives in `Grounds` for the session (a reload resets the blooms and the rock). With `RM` on, nothing flies or falls: blooms, hops and flips happen at once.
 
 ### The campus grows (as built, src/08f_garden.js)
-- **The building fills in:** `building(c, t, p)` gets `p`, the share of the topic's stars earned. The greenhouse adds a seedling pot (15%), a tomato plant (35%), a hanging basket (60%) and a bean pole (85%). The weather station (`drawWeatherStation`, src/07b_wcycle.js) adds a rain gauge, a thermometer, a rainbow and a weather balloon at the same steps.
+- **The building fills in:** `building(c, t, p)` gets `p`, the share of the topic's stars earned. The greenhouse adds a seedling pot (15%), a tomato plant (35%), a hanging basket (60%) and a bean pole (85%). The weather station (`drawWeatherStation`, src/07b_wcycle.js) adds a rain gauge, a thermometer, a rainbow and a weather balloon at the same steps. The power station (`drawPowerStation`) adds a battery (15%), a string of lights (35%), a solar panel (60%) and the hedgehog from Build a Dynamo (85%).
 - **The Badge Garden:** a row under the grounds (9 across, 3 on a phone, more rows as it fills) that starts with a "Badge Garden" sign. Each earned badge plants its `reward`, oldest first. The pieces live in `GARDEN`, a shared library any topic can pick from: birdhouse, wheelbarrow, beehive, pumpkins, scarecrow, dandelions, appleTree, sprinkler, beanTeepee, gnome, starFlag, and for Weather & Water: umbrella, birdbath, kite, windsock, snowman, weathervane, rainBoots. Each one is drawn in a 100×130 box and does something when tapped (a bird peeks out, the dandelions blow away and grow back, the sprinkler sprays), with a sound and no speech. Tapping the sign: Pip says `GARDEN_SIGN`.
-- **Landmarks:** a topic's `landmark` (a `GARDEN` piece flagged `tall`) rises beside its building when its trophy is won, taking the place of the tree there. Plants & Seeds: the giant `sunflower`. Weather & Water: a `windmill` whose sails turn.
+- **Landmarks:** a topic's `landmark` (a `GARDEN` piece flagged `tall`) rises beside its building when its trophy is won, taking the place of the tree there. Plants & Seeds: the giant `sunflower`. Weather & Water: a `windmill` whose sails turn. Electricity & Magnets: a `windTurbine` that speeds up and lights its tower.
 - **News:** pieces that weren't there on the last visit sparkle during this visit, until they're tapped, and Pip says `GARDEN_NEW` once, in place of "Where should we explore…" (`Store.data.gardenSeen`).
 - `checkIds()` checks that every `reward` and `landmark` names a real piece.
 

@@ -6,7 +6,7 @@ Live at **https://wonderlab.camp**
 
 ## What it's like
 
-You start on a map of the Lab's grounds. Each topic is a building along a winding trail (a greenhouse for **Plants & Seeds**, a little weather station for **Weather & Water**), and a little bean seed named **Pip** walks to whichever one you tap. The grounds are full of things to poke: a pond with a frog, a flower bed that calls a bee, a rock with a pill bug under it. Tap Pip and he shares a fact from something you've already explored. Every badge plants something new in a Badge Garden on the map, and the greenhouse fills with plants as the stars add up. The map follows the clock and the seasons, and if you tap a cloud, it rains. Six critters hide around the grounds; find them all for the Explorer badge. Inside, every activity is a small hands-on scene:
+You start on a map of the Lab's grounds. Each topic is a building along a winding trail (a greenhouse for **Plants & Seeds**, a little weather station for **Weather & Water**, a brick power station with a wind turbine for **Electricity & Magnets**), and a little bean seed named **Pip** walks to whichever one you tap. The grounds are full of things to poke: a pond with a frog, a flower bed that calls a bee, a rock with a pill bug under it. Tap Pip and he shares a fact from something you've already explored. Every badge plants something new in a Badge Garden on the map, and the greenhouse fills with plants as the stars add up. The map follows the clock and the seasons, and if you tap a cloud, it rains. Six critters hide around the grounds; find them all for the Explorer badge. Inside, every activity is a small hands-on scene:
 
 - **Meet the Plant:** tap roots, stem, leaves, flower and pod to learn their jobs.
 - **Open a Seed:** soak a bean, peel it, split it, and find the baby plant inside.
@@ -29,6 +29,16 @@ You start on a map of the Lab's grounds. Each topic is a building along a windin
 - **Cloud in a Bottle:** the classic experiment: warm water, a puff of smoke, squeeze and let go to make a cloud, and squeeze again to make it vanish.
 - **Weather Station:** change the weather and read a thermometer, wind vane, anemometer, rain gauge and barometer.
 - **Weather Quiz:** stars for answers right on the first try.
+
+**Electricity & Magnets** grew out of a homemade dynamo:
+
+- **Build a Dynamo:** crank a magnet between loops of wire to light a bulb and find three animals hiding in the dark. Spin faster, add loops or use a bigger magnet for more light.
+- **AC and DC:** the dynamo in slow motion. Follow the electrons back and forth, then see a rectifier send them one way to charge a battery.
+- **Save It for Later:** charge a battery and a capacitor, stop spinning, and find out which one lasts and which one flashes.
+- **Make a Magnet:** wrap a nail with wire and switch on an electromagnet to pick up paper clips.
+- **Circuit Builder:** close the loop to light a bulb, then test a coin, foil, an eraser and a stick to sort conductors from insulators.
+- **What Does the Spinning?:** a bike, wind, water and steam each turn a generator.
+- **Electricity Quiz:** stars for answers right on the first try.
 
 Pip reads every line aloud. Discoveries earn stars and badges, finished topics earn trophies, and they're all on display in the **Trophy Hall**.
 
