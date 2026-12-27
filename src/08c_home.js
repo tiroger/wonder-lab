@@ -6,7 +6,7 @@ const HOME_BACK = 'Where should we explore today?';
 const HOME_NEXT = 'Where should we explore next?';
 const HOME_SOON = 'That lab is still being built. Come back soon!';
 const PIP_HELLO = "I'm <b>Pip</b>, a bean seed."; // recorded as its own piece (voice/lines.py)
-const Home = { cv: null, g: null, L: null, lots: [], hover: -1, pipIdx: 0, walk: null, cols: 0 };
+const Home = { cv: null, g: null, L: null, lots: [], hover: -1, pipIdx: 0, walk: null, cols: 0, tease: null };
 
 // buildings sit in lots along a winding trail: rows of three on a wide screen, one per row on a phone
 function campusLayout(cols, count) {
@@ -60,7 +60,8 @@ function topicStars(tp) { const st = Store.data.stars, all = tp.activities.flatM
 function renderHome({ fresh = false } = {}) {
   const box = $('#campus'), cssW = box.clientWidth; if (!cssW) return;
   const cols = cssW < 600 ? 1 : 3, lots = homeLots(cols), same = !fresh && Home.L && Home.cols === cols && Home.lots.length === lots.length;
-  Home.lots = lots; Home.cols = cols; const L = Home.L = campusLayout(cols, Home.lots.length); groundsLayout(L); gardenLayout(L); skyLayout(L, same);
+  Home.lots = lots; Home.cols = cols; Home.stormy = Home.tease ?? (!!Store.data.stars['weather.clouds.storm'] && !Object.keys(Store.data.stars).some(k => k.startsWith('power.')));
+  const L = Home.L = campusLayout(cols, Home.lots.length); groundsLayout(L); gardenLayout(L); skyLayout(L, same);
   Home.samples = trailSamples(L.trail);
   Home.doors = L.lots.map(p => { let best = 0, bd = 1e9; Home.samples.forEach((s, i) => { const d = dist(s.x, s.y, p.x, p.y + 45); if (d < bd) { bd = d; best = i; } }); return best; });
   const last = lastPlace(), li = Home.lots.findIndex(l => l.tp && l.tp.id === last.topic);
@@ -129,7 +130,7 @@ function homeDraw(t) {
   Home.lots.forEach((lot, i) => {
     const p = L.lots[i]; c.save(); c.translate(p.x, p.y); c.scale(L.scale, L.scale);
     if (Home.hover === i) { c.translate(0, RM ? 0 : -Math.abs(Math.sin(t * 7)) * 4); glowOn(c); }
-    lot.draw(c, t, lot.tp ? topicStars(lot.tp)[0] / topicStars(lot.tp)[1] : 0); c.restore();
+    lot.draw(c, t, lot.tp ? topicStars(lot.tp)[0] / topicStars(lot.tp)[1] : 0); if (Home.stormy && lot.tp && lot.tp.id === 'power') { c.shadowBlur = 0; stormTease(c, t); } c.restore();
   });
   // little Pip, walking to a building that was tapped or to a spot on the trail
   let idx = Home.pipIdx, hop = 0;
@@ -142,6 +143,12 @@ function homeDraw(t) {
   const px = lerp(s0.x, s1.x, f), py = lerp(s0.y, s1.y, f) - 30 * sc; Home.pipAt = { x: px, y: py }; placePipBtn(px, py);
   c.save(); c.translate(px, py); c.scale(sc, sc); pipFigure(c, t, { hop, poke: t - Grounds.pokeT < .7 }); c.restore();
   drawGroundsAbove(c, t); drawSkyAbove(c, t);
+}
+// after the storm in Cloud Maker, a little storm cloud zaps the Power Station's roof until the kid goes in (Home.stormy)
+function stormTease(c, t) {
+  const e = t % 3, on = RM || e < .5, g = RM ? .5 : Math.max(0, 1 - e / 1.6) * .7, gr = c.createRadialGradient(-24, -110, 6, -24, -110, 80);
+  gr.addColorStop(0, `rgba(255,225,77,${g})`); gr.addColorStop(1, 'rgba(255,225,77,0)'); c.fillStyle = gr; c.fillRect(-104, -190, 160, 160);
+  if (on) bolt(c, -26, -148, .62); puffCloud(c, -26 + (RM ? 0 : Math.sin(t * .9) * 3), -164, .42, WC.storm, { face: { t, full: false } });
 }
 function campusTree(c, x, y, s, t, shake = 0) {
   const look = seasonTree(x);

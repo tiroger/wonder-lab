@@ -38,6 +38,11 @@ const BOLT = 'M8 -34 L-20 6 L-3 6 L-10 34 L20 -8 L3 -8 Z';
 function sparkBolt(c, x, y, s = 1, fill = PC.lemon) { const p = xf(new Path2D(BOLT), x, y, 0, s); c.lineJoin = 'round'; c.fillStyle = fill; c.fill(p); c.strokeStyle = C.ink; c.lineWidth = 3.5; c.stroke(p); }
 Object.assign(ICONS, {
   dynamo(c, t = 0) { dynamo(c, 50, 50, 42, RM ? -.5 : t * 1.6, { loops: 2 }); },
+  wire(c, t = 0) { // a magnifying glass over a copper wire with its electrons
+    c.lineCap = 'round'; c.strokeStyle = C.ink; c.lineWidth = 16; c.beginPath(); c.moveTo(72, 72); c.lineTo(86, 86); c.stroke(); c.strokeStyle = PC.lemon; c.lineWidth = 9; c.stroke();
+    const L = circle(45, 45, 35); c.fillStyle = '#7A3A12'; c.fill(L); c.save(); c.clip(L); c.fillStyle = PC.wire; c.strokeStyle = PC.wireDeep; c.lineWidth = 3; for (const [x, y] of [[26, 26], [62, 26], [44, 64], [8, 64], [80, 64]]) { c.beginPath(); c.arc(x, y, 13, 0, TAU); c.fill(); c.stroke(); }
+    const q = RM ? 0 : (t * 12) % 24; for (let i = -1; i < 5; i++) electronDot(c, 6 + i * 24 + q, 45, 7); c.restore(); c.strokeStyle = C.ink; c.lineWidth = 5; c.stroke(L);
+  },
   acdc(c) { // a wave that goes both ways, over an arrow that goes one way
     c.lineCap = 'round'; const w = new Path2D('M12 34 Q22 6 34 28 T56 32 Q66 58 88 28'); c.strokeStyle = C.ink; c.lineWidth = 12; c.stroke(w); c.strokeStyle = PC.lemon; c.lineWidth = 6; c.stroke(w); arrow(c, 14, 74, 88, 74, PC.coral);
   },

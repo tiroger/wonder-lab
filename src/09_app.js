@@ -15,7 +15,7 @@ const TOPICS = [
       how: 'Not yet! Earn all the Weather and Water badges to win the <b>Meteorologist</b> trophy. A meteorologist is a scientist who studies weather.' } },
   { id: 'power', name: 'Electricity & Magnets', building: drawPowerStation, landmark: 'windTurbine', pip: 'hardhat',
     accent: { ground: '#E4F3F0', dot: '#CBE5DF', tab: '#FFE14D', stage: '#0B4650', bold: '#0B6670', plate: '#0B4650' },
-    activities: [A_dynamo, A_acdc, A_store, A_magnet, A_circuit, A_spin, A_pquiz],
+    activities: [A_dynamo, A_wire, A_acdc, A_store, A_magnet, A_circuit, A_spin, A_pquiz],
     master: { id: 'power.b.master', name: 'Electrical Engineer', icon: 'ptrophy', desc: 'You earned every electricity badge! Electrical engineers design things that make and use electricity.',
       how: 'Not yet! Earn all the Electricity and Magnets badges to win the <b>Electrical Engineer</b> trophy. Electrical engineers design things that make and use electricity.' } }
 ];
@@ -311,7 +311,7 @@ function route() {
   const a = tp.activities.find(x => x.id === aid) || (last.topic === tp.id && tp.activities.find(x => x.id === last.activity)) || tp.activities[0];
   const want = `#/${tp.id}/${a.id}`; if (location.hash !== want) history.replaceState(null, '', want);
   if (App.view !== 'topic' || App.topic !== tp) {
-    App.view = 'topic'; App.topic = tp; renderTabs(); $('#crumbTopic').textContent = tp.name; applyAccent(tp);
+    App.view = 'topic'; App.topic = tp; if (tp.id === 'power') Home.tease = false; renderTabs(); $('#crumbTopic').textContent = tp.name; applyAccent(tp);
     document.documentElement.classList.remove('at-home', 'at-hall', 'at-grownups', 'at-privacy', 'at-players'); document.documentElement.classList.add('in-topic');
   }
   if (App.act !== a) mount(a);

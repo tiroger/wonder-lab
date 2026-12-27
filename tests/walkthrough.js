@@ -354,6 +354,12 @@ function scriptCoverage() {
   clouds.storm = (await cst()).storm && (await stars('weather.clouds.')).includes('weather.clouds.storm');
   { const c = await cst(), y = cg.th.bot - c.temp * (cg.th.bot - cg.th.top); await drag([[cg.th.x, y], [cg.th.x, cg.th.bot - 10]], 6); await sleep(600); }
   clouds.stars = await stars('weather.clouds.');
+  // a tap on a storm cloud looks inside (what makes lightning), and Pip points to Electricity & Magnets
+  { const said = w => page.waitForFunction(w => window.__said.some(h => h.includes(w)), w, { timeout: 40000 }).then(() => true, () => false), pk = () => page.evaluate(() => !!App.inst.state().peek);
+    await page.evaluate(() => { const s = App.inst.state(); Object.assign(s, { v: 6, x: 400, y: 260, temp: .8, storm: { t0: Loop.t }, peek: null }); App.sayQ.length = 0; s.told.tease = false; }); await sleep(900); await closeToasts();
+    clouds.shut = !(await pk()); await tap(400, 240); await sleep(300); clouds.peek = await pk(); await sleep(1500);
+    const c0 = await cst(); clouds.still = c0.x === 400 && c0.y === 260; clouds.lightning = await said('giant spark'); clouds.safe = await said('go indoors'); clouds.tease = await said('on the map!') && await page.evaluate(() => Home.tease === true);
+    clouds.mapZap = await page.evaluate(async () => { go('#/'); await new Promise(r => setTimeout(r, 500)); return Home.stormy; }); await page.evaluate(() => go('#/weather/weather.clouds')); await sleep(500); }
   report.clouds = clouds;
 
   // ---------- Weather & Water: Cloud Names ----------
@@ -431,7 +437,7 @@ function scriptCoverage() {
   const until = (f, ms = 20000) => page.waitForFunction(`(() => { const s = App.inst.state(); return ${f}; })()`, null, { timeout: ms }).then(() => true, () => false);
   // ---------- Electricity & Magnets: Build a Dynamo ----------
   await sleep(1300); await closeToasts(); await page.evaluate(() => go('#/power/power.dynamo')); await page.evaluate(() => scrollTo(0, 0)); await sleep(900);   // the quiz left the page scrolled down
-  const yg = await geo(), dynamo = { theme: await page.evaluate(() => ({ crumb: document.querySelector('#crumbTopic').textContent, bold: getComputedStyle(document.documentElement).getPropertyValue('--bold').trim(), costume: App.topic.pip })) };
+  const yg = await geo(), dynamo = { teaseOver: await page.evaluate(() => Home.tease === false), theme: await page.evaluate(() => ({ crumb: document.querySelector('#crumbTopic').textContent, bold: getComputedStyle(document.documentElement).getPropertyValue('--bold').trim(), costume: App.topic.pip })) };
   await tap(...yg.mags[0]); await press(yg.hold); await sleep(2000); dynamo.noMagnet = (await pst('s.v > 5 && s.b === 0')) && !(await stars('power.dynamo.')).length; await lift();
   await until('s.v === 0'); await tap(...yg.mags[1]);
   { const [cx, cy] = yg.crank, pt = i => [cx + Math.cos(i * .5) * 60, cy + Math.sin(i * .5) * 60]; await press(pt(0)); for (let i = 1; i < 60; i++) { await page.mouse.move(...await at(...pt(i))); await sleep(16); } await lift(); }   // cranked round and round by hand
@@ -442,12 +448,19 @@ function scriptCoverage() {
   await tap(...yg.loops[2]); dynamo.glow.push(await topGlow()); await tap(...yg.mags[2]); dynamo.glow.push(await topGlow());
   await sleep(300); dynamo.stars = await stars('power.dynamo.'); report.dynamo = dynamo;
 
+  // ---------- Electricity & Magnets: Inside the Wire ----------
+  await tab('power.wire'); const wg = await page.evaluate(() => ({ hold: App.inst.geo.hold, pills: App.inst.geo.pills, coil: App.inst.geo.coil })), wireT = { flow: [], push: [] };
+  { const m = await page.evaluate(() => App.inst.geo.magnet()), pts = []; for (let i = 0; i <= 12; i++) pts.push([m[0] + (wg.coil[0] - m[0]) * i / 12, m[1]]); await drag([...pts, ...pts.slice().reverse()], 2); }   // in and out by hand
+  wireT.byHand = await stars('power.wire.'); await until('s.still > 1.4'); await sleep(200); wireT.still = (await stars('power.wire.')).includes('power.wire.still');
+  for (const pill of wg.pills) { await tap(...pill); const q0 = await pst('s.q'); let far = 0, top = 0; await press(wg.hold); for (let i = 0; i < 30; i++) { await sleep(90); const [q, p] = await pst('[s.q, s.peak]'); far = Math.max(far, Math.abs(q - q0)); top = Math.max(top, p); } await lift(); wireT.flow.push(far); wireT.push.push(top); }
+  wireT.stars = await stars('power.wire.'); report.wire = wireT;
+
   // with listen first on (the default), a hold button pressed while Pip talks waits, then starts by itself if it's still held
   await page.evaluate(() => { Store.data.waitForPip = true; }); await setVoiceAuto(true); report.holds = {};
-  for (const id of ['power.dynamo', 'power.acdc', 'power.store']) {
+  for (const id of ['power.dynamo', 'power.wire', 'power.acdc', 'power.store']) {
     await sleep(300); await closeToasts(); await page.evaluate(() => go('#/power/power.quiz')); await sleep(400); await page.evaluate(i => go('#/power/' + i), id);
     await page.waitForFunction(() => Listen.on && Voice.speaking, null, { timeout: 10000 }).catch(() => {}); await sleep(300);
-    const hg = await geo(), cuts = await page.evaluate(() => window.__cutoffs.length), r = {}, moved = () => pst('Math.abs(s.v || s.w || s.sp) > 1');
+    const hg = await geo(), cuts = await page.evaluate(() => window.__cutoffs.length), r = {}, moved = () => pst('Math.abs(s.v || s.w || s.sp || s.moving * 9) > 1');
     await press(hg.hold); await sleep(200); await lift(); await press(hg.hold); await sleep(700); r.waits = !(await moved()) && (await page.evaluate(() => Listen.on));
     await page.waitForFunction(() => !Listen.on, null, { timeout: 30000 }).catch(() => {}); await sleep(900); r.starts = await moved(); await lift(); r.stops = await pst('!s.hold');
     r.cutoffs = (await page.evaluate(() => window.__cutoffs.length)) - cuts; report.holds[id] = r;
@@ -459,9 +472,9 @@ function scriptCoverage() {
     const fp = await browser.newPage({ viewport: { width: 1000, height: 1400 } });
     await fp.addInitScript(n => { const raf = window.requestAnimationFrame.bind(window); let q = [], last = 0; const run = now => { const step = Math.min(50, last ? now - last : 16) / n; last = now; for (let i = n - 1; i >= 0; i--) { const r = q; q = []; for (const f of r) f(now - i * step); } raf(run); }; raf(run); window.requestAnimationFrame = f => q.push(f); }, 4);
     await fp.goto(URL); await sleep(1000); await fp.mouse.click(5, 5); await fp.evaluate(() => { Store.data.waitForPip = false; });
-    for (const id of ['power.dynamo', 'power.acdc', 'power.store']) {
+    for (const id of ['power.dynamo', 'power.wire', 'power.acdc', 'power.store']) {
       await fp.evaluate(i => go('#/power/' + i), id); await sleep(1000); await fp.evaluate(() => scrollTo(0, 0)); const r = await (await fp.$('#stage canvas')).boundingBox(), h = await fp.evaluate(() => App.inst.geo.hold);
-      await fp.mouse.move(r.x + h[0] / 800 * r.width, r.y + h[1] / 560 * r.height); await fp.mouse.down(); await sleep(1500); report.fast[id] = await fp.evaluate(() => { const s = App.inst.state(); return s.hold && (s.v || s.w || s.sp) > 1; }); await fp.mouse.up();
+      await fp.mouse.move(r.x + h[0] / 800 * r.width, r.y + h[1] / 560 * r.height); await fp.mouse.down(); await sleep(1500); report.fast[id] = await fp.evaluate(() => { const s = App.inst.state(); return s.hold && (s.v || s.w || s.sp || s.moving * 9) > 1; }); await fp.mouse.up();
     }
     await fp.close();
   }
@@ -915,6 +928,7 @@ function scriptCoverage() {
     'Terrarium: the glass fogs, big drops form on the lid and fall like rain': report.jar.fog && report.jar.bigDrops && report.jar.wrapUp,
     'Cloud Maker: 5 stars (cumulus, stratus, cirrus, a storm, snow)': report.clouds.stars.length === 5 && report.clouds.cumulus && report.clouds.highLow && report.clouds.storm,
     'Cloud Names: 5 stars; shape, height and rain make the right cloud names': report.names.stars.length === 5 && JSON.stringify(report.names.made) === JSON.stringify(['cumulus', 'stratus', 'cirrus', 'cirrocumulus', 'cirrostratus', 'altostratus', 'altocumulus', 'cumulonimbus', 'nimbostratus']),
+    'Cloud Maker: tapping a storm shows what makes lightning, then points to Electricity & Magnets on the map until the kid goes in': ['shut', 'peek', 'still', 'lightning', 'safe', 'tease', 'mapZap'].every(k => report.clouds[k]) && report.dynamo.teaseOver,
     'Cloud Names: pick a shape first; wisps only up high; rain clouds only low': report.names.shapeFirst && report.names.wispLow && report.names.rainMiddle,
     'Cloud in a Bottle: 4 stars, in order: water, cap, no smoke first, then a cloud that squeezing makes vanish': report.bottle.stars.length === 4 && report.bottle.waterFirst && report.bottle.ready && report.bottle.plainFirst && report.bottle.noSpecks && report.bottle.cloud && report.bottle.vanish && report.bottle.back,
     'Weather Station: 5 stars, and a tool explains how to test it first': report.station.stars.length === 5 && report.station.hintFirst,
@@ -922,15 +936,16 @@ function scriptCoverage() {
     'Weather & Water: every badge and the Meteorologist trophy': report.weatherBadges.length === 8 && report.weatherBadges.includes('weather.b.master'),
     'Build a Dynamo: 6 stars, in the Electricity & Magnets colors with Pip in his hard hat': report.dynamo.stars.length === 6 && report.dynamo.theme.crumb === 'Electricity & Magnets' && report.dynamo.theme.bold === '#0B6670' && report.dynamo.theme.costume === 'hardhat',
     'Build a Dynamo: no magnet or no spinning means no light; more loops, then a bigger magnet, glow brighter': report.dynamo.noMagnet && report.dynamo.crank && report.dynamo.stops && report.dynamo.owlHides && report.dynamo.glow[1] > report.dynamo.glow[0] + .1 && report.dynamo.glow[2] > report.dynamo.glow[1] + .1,
-    'Hold buttons start from a stop on fast (120 Hz and up) screens': Object.keys(report.fast).length === 3 && Object.values(report.fast).every(Boolean),
-    'Hold buttons listen first, then start by themselves if still held': Object.keys(report.holds).length === 3 && Object.values(report.holds).every(h => h.waits && h.starts && h.stops && h.cutoffs === 0),
+    'Inside the Wire: 5 stars; sliding by hand works; the push is the same in every wire, but copper flows best, then aluminum, iron, and plastic not at all': report.wire.stars.length === 5 && ['move', 'back'].every(k => report.wire.byHand.includes('power.wire.' + k)) && report.wire.still && Math.max(...report.wire.push) - Math.min(...report.wire.push) < .25 && report.wire.flow[0] > report.wire.flow[1] * 1.3 && report.wire.flow[1] > report.wire.flow[2] * 2 && report.wire.flow[2] > 3 && report.wire.flow[3] === 0,
+    'Hold buttons start from a stop on fast (120 Hz and up) screens': Object.keys(report.fast).length === 4 && Object.values(report.fast).every(Boolean),
+    'Hold buttons listen first, then start by themselves if still held': Object.keys(report.holds).length === 4 && Object.values(report.holds).every(h => h.waits && h.starts && h.stops && h.cutoffs === 0),
     'AC and DC: 5 stars; the battery fills with the rectifier and not without it': report.acdc.stars.length === 5 && report.acdc.full && report.acdc.noCharge,
     'Save It for Later: 5 stars; the battery lasts, the capacitor is quick and empties in a flash': report.store.stars.length === 5 && report.store.full && report.store.lasts && report.store.quick && report.store.empties && report.store.hint,
     'Make a Magnet: 5 stars; clips drop when it is off, and more loops lift more': report.magnet.stars.length === 5 && report.magnet.needsWire && report.magnet.offFirst && report.magnet.dropped && report.magnet.few === 2 && report.magnet.many === 9,
     'Circuit Builder: 5 stars; only a closed loop of conductors lights the bulb': report.circuit.stars.length === 5 && report.circuit.gapDark && report.circuit.wireLights && report.circuit.switchOff && JSON.stringify(report.circuit.lights) === JSON.stringify({ coin: true, eraser: false, foil: true, stick: false }),
     'What Does the Spinning?: 4 stars': report.spin.stars.length === 4,
     'Electricity Quiz: every question earns a star': /^(\d+) of \1$/.test(report.pquiz),
-    'Electricity & Magnets: every badge and the Electrical Engineer trophy': report.powerBadges.length === 8 && report.powerBadges.includes('power.b.master'),
+    'Electricity & Magnets: every badge and the Electrical Engineer trophy': report.powerBadges.length === 9 && report.powerBadges.includes('power.b.master'),
     'Every badge and trophy': report.badges.length === report.totals.badges,
     'Routing: each place has its own link': report.routing.start === '#/' && report.routing.entered === '#/plants/parts' && report.routing.tabHash === '#/plants/seed',
     'Routing: back returns to the previous activity': report.routing.back.hash === '#/plants/seed' && report.routing.back.act === 'seed' && report.routing.back.tab === 'seed',
